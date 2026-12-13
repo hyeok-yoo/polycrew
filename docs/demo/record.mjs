@@ -86,7 +86,7 @@ const mark = async (name) => {
 const wait = (ms) => page.waitForTimeout(ms);
 const cap = (html) => page.evaluate((h) => window.__cap(h), html);
 const ring = (sel, on) => page.evaluate(([s, o]) => window.__ring(s, o), [sel, on]);
-const savingsSel = "aside.insp section:nth-of-type(3)";
+const savingsSel = "#scoreSec";
 
 if (!SHOTS) await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
 
@@ -96,10 +96,13 @@ await wait(3600); await mark("overview");
 
 // 2. live activity of the running job
 await cap("Watch it work live: what it reads, what it runs, its plan.");
+await page.evaluate(() => document.querySelector(".acth")?.click());  // the steps start folded
 await wait(4400); await mark("activity-mid");
 await wait(4400); await mark("activity-end");
 
-// 3. every job is scored
+// 3. every job is scored (in the "Limits and records" drawer)
+await page.evaluate(() => document.getElementById("btnInsp").click());
+await wait(600);
 await ring(savingsSel, true);
 await cap("Every job is logged: how much the helper read, and how much Claude spent.");
 await wait(3600); await mark("savings");
@@ -114,6 +117,7 @@ await wait(3400); await mark("model-change");
 await ring("#changes", false);
 
 // 5. Claude re-routes via crew_config (shown through the settings dialog)
+await page.evaluate(() => document.getElementById("inspX").click());
 await page.evaluate(() => document.getElementById("btnCfg").click());
 await wait(700);
 await page.evaluate(() => window.__top());
