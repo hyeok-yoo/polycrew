@@ -1018,7 +1018,9 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     if (!changed("score", [rows, periodLabel()])) return;
     if (!rows.length) { fill($("score"), h("p", { class: "none", text: S.period === "all" ? T("끝난 작업이 쌓이면 표시됩니다") : T("끝난 작업이 없습니다, {0}", periodLabel()) })); return; }
     var sum = function (k) { return rows.reduce(function (a, r) { return a + (num(r[k]) || 0); }, 0); };
-    rows.forEach(function (r) { r.read = num(r.read_total) || 0; r.cost = num(r.cost_total) || 0; r.net = num(r.net_total) || 0; });
+    // A daemon started before read_total/cost_total existed (it serves this page from disk) only has averages.
+    var total = function (r, k, avg) { var v = num(r[k]); return v != null ? v : (num(r[avg]) || 0) * (num(r.jobs) || 0); };
+    rows.forEach(function (r) { r.read = total(r, "read_total", "avg_avoided"); r.cost = total(r, "cost_total", "avg_cost"); r.net = num(r.net_total) || 0; });
     rows.sort(function (a, b) { return b.read - a.read || b.cost - a.cost; });
     var read = sum("read"), cost = sum("cost"), jobs = sum("jobs"), rated = sum("rated"), top = Math.max.apply(null, rows.map(function (r) { return r.read || r.cost; }).concat(1));
     var name = function (r) { return peerName(r.peer) + " " + (CAT[r.category] || r.category || T("기타")); };
