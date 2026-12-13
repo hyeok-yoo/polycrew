@@ -559,7 +559,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "상대": "peer", "대기": "Pending", "완료": "Done", "오류": "Error",
     "통과": "Passed", "수정 후 통과": "Fixed", "재작업": "Redo",
     "검토": "Review", "조사": "Research", "통독": "Read-through", "구현": "Build", "테스트": "Test", "문서": "Docs", "설계": "Design", "기타": "Other",
-    "{0} {1} 한도 {2}% 남음": "{0} {1} limit, {2}% left", "초기화 {0}": "Resets {0}", "표시선 {0}% 아래면 위임 거부": "Delegation is refused below the {0}% marker",
+    "{0} {1} 한도 {2}% 사용": "{0} {1} limit, {2}% used", "초기화 {0}": "Resets {0}", "표시선 {0}%를 넘게 쓰면 위임 거부": "Delegation is refused past the {0}% line",
     "방금 갱신": "updated just now", "{0}분 전 갱신": "updated {0}m ago", "{0}시간 전 갱신": "updated {0}h ago",
     "정보 없음": "No data", "갱신 실패, 이전 값": "Refresh failed, showing last values", "읽지 못함": "Unavailable", "읽는 중": "Reading",
     "Claude Code 한도": "Claude Code limits", "Claude Code에서 한도를 읽지 못했습니다": "Couldn't read limits from Claude Code",
@@ -811,15 +811,16 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   function meter(label, w, gate, what, wide) {
     if (!w) return null;
     var p = num(w.pct); if (p == null) return null;
-    p = Math.max(0, Math.min(100, p));
+    p = Math.max(0, Math.min(100, p));  // the daemon reports what is left; every meter shows what is used, 0 to 100
+    var used = 100 - p, stop = gate ? 100 - gate : null;
     var state = p <= 10 || (gate && p < gate) ? " bad" : p <= 30 ? " warn" : "";
-    var lines = [T("{0} {1} 한도 {2}% 남음", what, label, Math.round(p))];
+    var lines = [T("{0} {1} 한도 {2}% 사용", what, label, Math.round(used))];
     if (w.reset) lines.push(T("초기화 {0}", full(w.reset)));
-    if (gate) lines.push(T("표시선 {0}% 아래면 위임 거부", gate));
-    var track = h("div", { class: "track" }, h("i"), gate ? h("b", { style: "left:" + gate + "%" }) : null);
-    track.style.setProperty("--p", p + "%");
+    if (gate) lines.push(T("표시선 {0}%를 넘게 쓰면 위임 거부", stop));
+    var track = h("div", { class: "track" }, h("i"), gate ? h("b", { style: "left:" + stop + "%" }) : null);
+    track.style.setProperty("--p", used + "%");
     return h("div", { class: "meter num" + state + (wide ? " wide" : ""), "data-tip": lines.join("\n"), role: "img", "aria-label": lines.join(", ") },
-      h("span", { class: "k", text: label }), track, h("span", { class: "v", text: Math.round(p) + "%" }), h("span", { class: "r", text: until(w.reset) }));
+      h("span", { class: "k", text: label }), track, h("span", { class: "v", text: Math.round(used) + "%" }), h("span", { class: "r", text: until(w.reset) }));
   }
   function ageText(s) { return s == null ? "" : s < 60 ? T("방금 갱신") : s < 3600 ? T("{0}분 전 갱신", Math.floor(s / 60)) : T("{0}시간 전 갱신", Math.floor(s / 3600)); }
   function renderLimits(st) {
