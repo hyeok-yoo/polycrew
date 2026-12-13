@@ -185,9 +185,12 @@ class Handler(BaseHTTPRequestHandler):
         if r == "/api/unlock":
             return {"released": st.release_locks(b.get("job_id"))}
         if r == "/api/quota/refresh":
-            e.other_limits(force=True)
-            # only a person pressing the dashboard button forces a read; Claude gets a figure up to 1 h old
-            return e.quota(force=True) if b.get("by") == "user" else e.quota(max_age=3600)
+            # only a person pressing the dashboard button forces a read; the open dashboard and Claude get a
+            # figure up to 1 h old (Claude Code and OpenCode figures already refresh every 10 min on their own)
+            if b.get("by") == "user":
+                e.other_limits(force=True)
+                return e.quota(force=True)
+            return e.quota(max_age=3600)
         if r == "/api/collect":
             return collector.collect(st, force=True)
         if r == "/api/ticket":

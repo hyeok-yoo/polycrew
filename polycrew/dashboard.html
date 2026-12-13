@@ -90,7 +90,7 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .track > i { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 3px; background: var(--fill); clip-path: inset(0 calc(100% - var(--p)) 0 0 round 3px); transition: clip-path 400ms var(--ease); }
 .track > b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-3); box-shadow: 0 0 0 1px var(--card); }
 .meter.warn .track > i { background: var(--warn); } .meter.warn .v { color: var(--warn); }
-.meter.bad .track > i { background: var(--bad); } .meter.bad .v { color: var(--bad); }
+.meter.old .v, .meter.old .r { color: var(--ink-3); } .meter.bad .track > i { background: var(--bad); } .meter.bad .v { color: var(--bad); }
 .kv { display: flex; align-items: baseline; gap: 8px; height: 20px; font-size: 12px; line-height: 20px; color: var(--ink-3); white-space: nowrap; }
 .kv strong { font-weight: 500; color: var(--ink); }
 .topact { display: flex; align-items: center; gap: 4px; }
@@ -652,6 +652,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "그대로 통과했어요": "passed as they were", "아직 평가한 일이 없어요": "None rated yet", "평가 전": "Not rated", "다른 AI가 일한 시간": "Time the other AIs worked",
     "결과는 일을 맡긴 AI가 받아 보고 매긴 평가예요. 사용량을 얼마나 아꼈는지는 정확히 잴 수 없어서, 추정치는 '한도와 기록'에만 둡니다.": "Results are the ratings the handing-off AI gave after reading each answer. How much usage this saved can't be measured exactly, so the estimates stay under Limits and records.",
     "추정치예요. Claude가 이만큼을 직접 읽었을 거라는 뜻은 아니에요.": "Estimates. This does not mean Claude would have read all of it.",
+    "{0}일 전 값": "{0}d old", "초기화됨": "Reset", "{0} {1} 한도는 {2}에 초기화돼서 지금 값을 다시 읽어야 해요": "{0} {1} limit reset at {2}; the current value needs a fresh read",
     "복사": "Copy", "문장 복사: {0}": "Copy: {0}", "복사했어요. 대화창에 붙여 넣으세요.": "Copied. Paste it into your chat.", "복사하지 못했습니다": "Couldn't copy"
   };
   // T("한국어 {0}", arg): {n} = argument, {n?one|many} = plural by argument n
@@ -811,6 +812,9 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   function meter(label, w, gate, what, wide) {
     if (!w) return null;
     var p = num(w.pct); if (p == null) return null;
+    var rd = date(w.reset);
+    if (rd && rd < Date.now()) return h("div", { class: "meter num old" + (wide ? " wide" : ""), "data-tip": T("{0} {1} 한도는 {2}에 초기화돼서 지금 값을 다시 읽어야 해요", what, label, full(w.reset)) },
+      h("span", { class: "k", text: label }), h("div", { class: "track" }), h("span", { class: "v", text: "?" }), h("span", { class: "r", text: T("초기화됨") }));
     p = Math.max(0, Math.min(100, p));  // the daemon reports what is left; every meter shows what is used, 0 to 100
     var used = 100 - p, stop = gate ? 100 - gate : null;
     var state = p <= 10 || (gate && p < gate) ? " bad" : p <= 30 ? " warn" : "";
@@ -822,7 +826,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     return h("div", { class: "meter num" + state + (wide ? " wide" : ""), "data-tip": lines.join("\n"), role: "img", "aria-label": lines.join(", ") },
       h("span", { class: "k", text: label }), track, h("span", { class: "v", text: Math.round(used) + "%" }), h("span", { class: "r", text: until(w.reset) }));
   }
-  function ageText(s) { return s == null ? "" : s < 60 ? T("방금 갱신") : s < 3600 ? T("{0}분 전 갱신", Math.floor(s / 60)) : T("{0}시간 전 갱신", Math.floor(s / 3600)); }
+  function ageText(s) { return s == null ? "" : s < 60 ? T("방금 갱신") : s < 3600 ? T("{0}분 전 갱신", Math.floor(s / 60)) : s < 86400 ? T("{0}시간 전 갱신", Math.floor(s / 3600)) : T("{0}일 전 값", Math.floor(s / 86400)); }
   function renderLimits(st) {
     var q = st.quota || {}, g = st.gates || {}, l = st.limits || {}, cc = l.claude_code || {}, oc = l.opencode || {};
     var ccAge = cc.read_at ? Math.floor((now() - cc.read_at) / 60) : null;
@@ -835,7 +839,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       h("section", { class: "lim" }, h("h2", null, T("Claude Code 한도"), h("small", { text: note })),
         rows.length ? h("div", { class: "meters" }, rows) : h("p", { class: "none", text: cc.error ? T("Claude Code에서 한도를 읽지 못했습니다") : T("상황판을 열어 두면 곧 표시됩니다") })),
       h("section", { class: "lim" }, h("h2", null, T("Antigravity 한도"), agy.suspended ? h("small", { class: "err", "data-tip": agy.suspended.message, text: T("정지 오류 감지, 호출 중단됨") })
-          : h("small", { text: [ageText(num(st.quota_age_s)), agy.max ? T("오늘 위임 {0}/{1}건", agy.today, agy.max) : T("오늘 위임 {0}건", agy.today || 0)].filter(Boolean).join(", ") })),
+          : h("small", { class: num(st.quota_age_s) > 21600 ? "err" : null, text: [ageText(num(st.quota_age_s)), agy.max ? T("오늘 위임 {0}/{1}건", agy.today, agy.max) : T("오늘 위임 {0}건", agy.today || 0)].filter(Boolean).join(", ") })),
         h("div", { class: "pools" },
           h("div", { class: "pool" }, h("h3", { text: T("Gemini 모델") }), meter(T("5시간"), g1["5h"], g.gemini_min_5h_pct, "Antigravity Gemini"), meter(T("주간"), g1.weekly, g.gemini_min_weekly_pct, "Antigravity Gemini"), g1["5h"] || g1.weekly ? null : none()),
           h("div", { class: "pool" }, h("h3", { text: T("Claude·GPT 모델, 비상용") }), meter(T("5시간"), c1["5h"], g.agy_claude_min_5h_pct, "Antigravity Claude"), meter(T("주간"), c1.weekly, g.agy_claude_min_weekly_pct, "Antigravity Claude"), c1["5h"] || c1.weekly ? null : none()))),
@@ -1219,6 +1223,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       var pc = num(S.st.pending_changes) || 0;
       if (S.tick % 5 === 0) { pollSavings(); pollToday(); }
       if (S.tick % 20 === 19) pollSetup();
+      if (S.tick % 20 === 1 && !(S.st.agy || {}).suspended && (num(S.st.quota_age_s) == null || num(S.st.quota_age_s) > 3600)) api("POST", "/api/quota/refresh", {}).catch(function () {});
       if (pc !== S.pending || S.tick % 20 === 0) { S.pending = pc; api("GET", "/api/registry").then(function (r) { renderChanges(r && r.pending_changes, pc); }).catch(function () {}); }
       S.tick++;
     } catch (e) { conn(false, e); } finally { stBusy = false; }
@@ -1589,7 +1594,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   }
   function geminiLow(st) {
     var q = (st.quota || {}).gemini || {}, g = st.gates || {};
-    var low = function (w, gate) { var p = w ? num(w.pct) : null; return p != null && gate != null && p < gate; };
+    var low = function (w, gate) { var p = w ? num(w.pct) : null, rd = w ? date(w.reset) : null; return p != null && gate != null && p < gate && !(rd && rd < Date.now()); };
     return low(q["5h"], num(g.gemini_min_5h_pct)) || low(q.weekly, num(g.gemini_min_weekly_pct));
   }
   function copy(t) {
