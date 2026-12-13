@@ -98,10 +98,12 @@ class EmptyHome(HomeCase):
         self.install("claude", "antigravity", "codex", "opencode")
         pl = sync.plan()
         self.assertEqual(pl["targets"], ["claude", "antigravity", "codex"])  # OpenCode only when picked
-        self.assertEqual(self.actions(pl), {"source": "create", "claude": "import", "antigravity": "link", "codex": "link"})
+        # no CLAUDE.md: Claude Code has no user-level AGENTS.md, so the @ line needs a CLAUDE.md; that is asked
+        self.assertEqual(self.actions(pl), {"source": "create", "claude": "ask", "antigravity": "link", "codex": "link"})
+        self.assertNotIn("claude", {s["agent"] for s in pl["changes"]})
         r = sync.apply()
         self.assertTrue(self.src().exists())
-        self.assertEqual((self.h / ".claude/CLAUDE.md").read_text(encoding="utf-8"), "@~/.agents/AGENTS.md\n")
+        self.assertFalse((self.h / ".claude/CLAUDE.md").exists())  # never created unasked
         for rel in (".gemini/config/plugins/polycrew-rules/rules/AGENTS.md", ".codex/AGENTS.md"):
             p = self.h / rel
             self.assertTrue(p.exists(), rel)
@@ -111,7 +113,83 @@ class EmptyHome(HomeCase):
         self.assertTrue((self.h / ".gemini/config/plugins/polycrew-rules/plugin.json").exists())
         self.assertFalse((self.h / ".config/opencode/AGENTS.md").exists())
         self.assertEqual(self.backups(), [])  # nothing existed, so nothing to back up
-        self.assertEqual({d["agent"] for d in r["done"]}, {"source", "claude", "antigravity", "codex"})
+        self.assertEqual({d["agent"] for d in r["done"]}, {"source", "antigravity", "codex"})
+        self.assertEqual(self.actions(sync.plan())["claude"], "ask")  # still asked next time
+
+    def test_create_claude_md_when_chosen(self):
+        self.install("claude")
+        self.assertEqual(self.actions(sync.plan(choices={"claude": "create"}))["claude"], "import")
+        sync.apply(choices={"claude": "create"})
+        self.assertEqual((self.h / ".claude/CLAUDE.md").read_text(encoding="utf-8"), "@~/.agents/AGENTS.md\n")
+        self.assertEqual(self.actions(sync.plan())["claude"], "keep")
+
+    def test_empty_claude_md_gets_the_line(self):  # it exists, so nothing is created
+        self.install("claude")
+        self.put(".claude/CLAUDE.md", "")
+        self.assertEqual(self.actions(sync.plan())["claude"], "import")
+
+    def test_quick_setup_asks_before_creating_claude_md(self):
+        self.install("claude", "codex")
+        setup.apply({"quick": True})
+        self.assertFalse((self.h / ".claude/CLAUDE.md").exists())
+        sh = util.read_json(util.policy_path(), {})["sharing"]
+        self.assertEqual(sh["instruction_targets"], ["codex"])
+        setup.apply({"quick": True, "choices": {"claude": "create"}})
+        self.assertTrue((self.h / ".claude/CLAUDE.md").exists())
+        self.assertEqual(util.read_json(util.policy_path(), {})["sharing"]["instruction_targets"], ["claude", "codex"])
+
+
+class ProjectNote(HomeCase):
+    """Claude Code reads a project's AGENTS.md only where there is no CLAUDE.md (2.1.277+)."""
+
+    def project(self, **files):
+        d = self.h / "work" / "proj"
+        d.mkdir(parents=True, exist_ok=True)
+        for rel, text in files.items():
+            p = d / rel.replace("__", "/")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        return d
+
+    def test_both_files(self):
+        d = self.project(**{"CLAUDE.md": "# notes\n", "AGENTS.md": "rules\n"})
+        self.assertIn("reads only CLAUDE.md", sync.project_note(d, (2, 1, 332)))
+
+    def test_both_but_claude_imports_agents(self):
+        d = self.project(**{"CLAUDE.md": "@AGENTS.md\n# notes\n", "AGENTS.md": "rules\n"})
+        self.assertIsNone(sync.project_note(d, (2, 1, 332)))
+
+    def test_dot_claude_claude_md_counts(self):
+        d = self.project(**{".claude__CLAUDE.md": "x\n", "AGENTS.md": "rules\n"})
+        self.assertIsNotNone(sync.project_note(d, (2, 1, 332)))
+
+    def test_agents_only(self):
+        d = self.project(**{"AGENTS.md": "rules\n"})
+        self.assertIsNone(sync.project_note(d, (2, 1, 277)))
+        self.assertIn("2.1.276", sync.project_note(d, (2, 1, 276)))
+        with mock.patch("polycrew.sync.claude_version", return_value=None):
+            self.assertIsNone(sync.project_note(d))  # version unknown: say nothing
+
+    def test_nothing_to_say(self):
+        self.assertIsNone(sync.project_note(self.project(**{"CLAUDE.md": "x\n"}), (2, 1, 1)))
+        self.assertIsNone(sync.project_note(None))
+        self.assertIsNone(sync.project_note(self.h / "nope"))
+        self.put("CLAUDE.md", "x\n")
+        self.put("AGENTS.md", "y\n")
+        self.assertIsNone(sync.project_note(self.h))  # home itself is not a project
+
+    def test_version_parsed_and_cached(self):
+        exe = self.put("bin/claude", "")
+        run = mock.Mock(return_value=mock.Mock(stdout="2.1.332 (Claude Code)\n"))
+        with mock.patch("polycrew.sync.shutil.which", return_value=str(exe)), \
+                mock.patch("polycrew.sync.subprocess.run", run):
+            self.assertEqual(sync.claude_version(), (2, 1, 332))
+            self.assertEqual(sync.claude_version(), (2, 1, 332))
+        self.assertEqual(run.call_count, 1)
+        with mock.patch("polycrew.sync.shutil.which", return_value=str(exe)), \
+                mock.patch("polycrew.sync.subprocess.run", return_value=mock.Mock(stdout="garbage")):
+            (self.data / "shared" / "claude-version.json").unlink()
+            self.assertIsNone(sync.claude_version())
 
 
 class ClaudeOnly(HomeCase):
@@ -221,6 +299,7 @@ class Conflicts(HomeCase):
         self.assertTrue(_same(self.h / ".codex/AGENTS.md", other))
 
     def test_setup_quick_keeps_own_files_out_of_targets(self):
+        self.put(".claude/CLAUDE.md", "claude only\n")
         r = setup.apply({"quick": True})
         self.assertTrue(r["ok"])
         s = util.read_json(util.policy_path())["sharing"]

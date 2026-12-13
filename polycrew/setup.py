@@ -93,7 +93,7 @@ def _validate(choice: dict[str, Any]) -> None:
         if "targets" in ins and not targets:
             raise settings.SettingError("pick at least one agent to share the instructions with")
         for a, c in (ins.get("choices") or {}).items():
-            if a not in sync.AGENTS or c not in ("keep", "replace", "import"):
+            if a not in sync.AGENTS or c not in ("keep", "replace", "import", "create"):
                 raise settings.SettingError(f"unknown choice {c!r} for {a!r}")
 
 
@@ -109,7 +109,10 @@ def apply(choice: dict[str, Any]) -> dict[str, Any]:
     if choice.get("skip"):
         choice = {"instructions": {"on": False}, "memory": {"on": False}, "history": {"on": False}, "_skipped": True}
     elif choice.get("quick"):
-        choice = {**quick_choice(), **{k: v for k, v in choice.items() if k in ("peers", "history")}}
+        q = quick_choice()
+        if isinstance(choice.get("choices"), dict):  # answers asked on the plan screen (create CLAUDE.md)
+            q["instructions"]["choices"] = choice["choices"]
+        choice = {**q, **{k: v for k, v in choice.items() if k in ("peers", "history")}}
     _validate(choice)
     pp = policy_path()
     before = pp.read_bytes() if pp.exists() else None
@@ -138,7 +141,8 @@ def _apply(choice: dict[str, Any]) -> dict[str, Any]:
     if ins.get("on"):
         targets = [a for a in (ins.get("targets") or []) if a in sync.AGENTS] or None
         connected = sync.apply(targets, ins.get("choices") or None)
-        kept = {s["agent"] for s in connected["plan"]["steps"] if s["action"] == "keep" and s.get("was") == "own"}
+        kept = {s["agent"] for s in connected["plan"]["steps"]
+                if (s["action"] == "keep" and s.get("was") == "own") or s["action"] == "ask"}
         put("sharing.instruction_targets", [a for a in connected["plan"]["targets"] if a not in kept])
         put("sharing.instructions", True)
     elif "instructions" in choice:
@@ -187,8 +191,17 @@ def run_cli() -> int:
     if not ans.startswith(("y", "s")):
         print("Nothing changed. To pick each part yourself, use the dashboard (polycrew dashboard).")
         return 1
+    extra: dict[str, Any] = {}
+    if ans.startswith("y") and any(s["action"] == "ask" for s in (st["plan"] or {}).get("steps", [])):
+        try:
+            mk = input("Claude Code has no CLAUDE.md, so it can't read the shared file yet. Create one that holds "
+                       "only the @ line? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            mk = ""
+        if mk.startswith("y"):
+            extra["choices"] = {"claude": "create"}
     try:
-        r = apply({"skip": True} if ans.startswith("s") else {"quick": True})
+        r = apply({"skip": True} if ans.startswith("s") else {"quick": True, **extra})
     except (settings.SettingError, sync.SyncError) as e:
         print(f"error: {e} (nothing changed)")
         return 2

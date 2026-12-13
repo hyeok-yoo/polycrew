@@ -184,14 +184,16 @@ class H(BaseHTTPRequestHandler):
             return self.out({**settings.describe(), "path": "~/.polycrew/policy.json"})
         if r == "/api/setup":  # sample: PREVIEW_SETUP=1 shows a first run (Claude has its own CLAUDE.md, nothing shared yet)
             first = bool(os.environ.get("PREVIEW_SETUP"))
+            fresh = os.environ.get("PREVIEW_SETUP") == "fresh"  # a new user: no CLAUDE.md, no shared file
             agents = [{"agent": "claude", "label": "Claude Code", "path": "~/.claude/CLAUDE.md", "installed": True,
-                       "state": "own" if first else "linked", "how": None if first else "import"},
+                       "state": ("missing" if fresh else "own") if first else "linked", "how": None if first else "import"},
                       {"agent": "antigravity", "label": "Antigravity", "installed": True, "state": "missing" if first else "linked",
                        "path": "~/.gemini/config/plugins/polycrew-rules/rules/AGENTS.md", "how": None if first else "link"},
                       {"agent": "codex", "label": "Codex", "path": "~/.codex/AGENTS.md", "installed": True,
                        "state": "empty" if first else "linked", "how": None if first else "link"},
                       {"agent": "opencode", "label": "OpenCode", "path": "~/.config/opencode/AGENTS.md", "installed": True, "state": "missing"}]
-            steps = ([{"agent": "source", "action": "create", "path": "~/.agents/AGENTS.md", "from": "claude", "chars": 4210},
+            steps = ([{"agent": "source", "action": "create", "path": "~/.agents/AGENTS.md", "from": None if fresh else "claude", "chars": 0 if fresh else 4210},
+                      {"agent": "claude", "action": "ask", "path": "~/.claude/CLAUDE.md", "was": "missing"} if fresh else
                       {"agent": "claude", "action": "wrap", "path": "~/.claude/CLAUDE.md", "was": "moved"},
                       {"agent": "antigravity", "action": "link", "path": agents[1]["path"], "was": "missing"},
                       {"agent": "codex", "action": "link", "path": "~/.codex/AGENTS.md", "was": "empty"}] if first else
@@ -199,9 +201,9 @@ class H(BaseHTTPRequestHandler):
             return self.out({"done": not first, "agents": {"claude": True, "antigravity": True, "opencode": True, "codex": True},
                              "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude", "codex"],
                                        "available": {"gemini": True, "claude": True, "opencode": True, "agy-claude": True, "codex": True}},
-                             "plan": {"source": {"path": "~/.agents/AGENTS.md", "exists": not first, "chars": 4210, "from": "claude" if first else None},
+                             "plan": {"source": {"path": "~/.agents/AGENTS.md", "exists": not first, "chars": 0 if fresh else 4210, "from": "claude" if first and not fresh else None},
                                       "targets": ["claude", "antigravity", "codex"], "agents": agents, "steps": steps,
-                                      "changes": [x for x in steps if x["action"] != "keep"]},
+                                      "changes": [x for x in steps if x["action"] not in ("keep", "ask")]},
                              "memory_dir_default": "~/.polycrew/shared/memory",
                              "memory": {"dir": "~/.polycrew/shared/memory", "notes": 0 if first else 7},
                              "sharing": {"instructions": not first, "instruction_targets": [] if first else ["claude", "antigravity", "codex"],

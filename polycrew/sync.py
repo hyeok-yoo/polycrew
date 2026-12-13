@@ -49,6 +49,7 @@ import pathlib
 import re
 import secrets
 import shutil
+import subprocess
 import time
 from typing import Any
 
@@ -354,6 +355,73 @@ class _Lock:
             pass
 
 
+# ---------- Claude Code and AGENTS.md
+
+# Claude Code 2.1.277+ reads a project's AGENTS.md, but only where that project has no CLAUDE.md (with both, only
+# CLAUDE.md is read). It has no user-level AGENTS.md: ~/.claude/CLAUDE.md is the only file it reads for every
+# project, so the shared file reaches Claude through the @ line there, and a missing CLAUDE.md is only created
+# when the user says so.
+CLAUDE_AGENTS_MD = (2, 1, 277)
+
+
+def claude_version() -> tuple[int, int, int] | None:
+    """The installed Claude Code version, or None when it can't be told. Cached per executable and mtime."""
+    exe = shutil.which("claude")
+    if not exe:
+        return None
+    try:
+        key = f"{exe}|{os.path.getmtime(exe)}"
+    except OSError:
+        return None
+    cache = shared_dir() / "claude-version.json"
+    got = read_json(cache, {}) or {}
+    if got.get("key") == key and isinstance(got.get("v"), list) and len(got["v"]) == 3:
+        return tuple(got["v"])  # type: ignore[return-value]
+    try:
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=15,
+                             env={**os.environ, "POLYCREW_ACTIVE": "1"}).stdout or ""
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", out)
+    if not m:
+        return None
+    v = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    try:
+        write_json(cache, {"key": key, "v": list(v)})
+    except OSError:
+        pass
+    return v
+
+
+def project_note(cwd: str | os.PathLike[str] | None, version: tuple[int, int, int] | None = None) -> str | None:
+    """A one-line note when a project's instruction files won't reach Claude Code the way it may be expected:
+    CLAUDE.md and AGENTS.md side by side (only CLAUDE.md is read, unless it imports AGENTS.md), or AGENTS.md
+    alone with a Claude Code older than 2.1.277. Moving a project between the two is left to the user."""
+    if not cwd:
+        return None
+    root = pathlib.Path(cwd)
+    try:
+        if not root.is_dir() or root.resolve() == home().resolve():
+            return None
+    except OSError:
+        return None
+    cl = [p for p in (root / "CLAUDE.md", root / ".claude" / "CLAUDE.md") if p.is_file()]
+    ag = [p for p in (root / "AGENTS.md", root / ".claude" / "AGENTS.md") if p.is_file()]
+    if not ag:
+        return None
+    if cl:
+        if any(_claude_imports(_read(c) or "", c, a) for c in cl for a in ag):
+            return None
+        return ("This project has both CLAUDE.md and AGENTS.md. Claude Code reads only CLAUDE.md here, so the "
+                "AGENTS.md rules are not loaded (a line `@AGENTS.md` in CLAUDE.md would load them). Mention it once "
+                "if the user expects those rules to apply.")
+    v = version if version is not None else claude_version()
+    if v is not None and v < CLAUDE_AGENTS_MD:
+        return (f"This project has AGENTS.md but no CLAUDE.md. Claude Code {'.'.join(map(str, v))} reads AGENTS.md "
+                "only from 2.1.277, so those rules are not loaded. Mention it once to the user.")
+    return None
+
+
 # ---------- detection
 
 def _claude_imports(text: str, at: pathlib.Path, src: pathlib.Path) -> bool:
@@ -473,6 +541,10 @@ def plan(targets: list[str] | None = None, choices: dict[str, str] | None = None
             steps.append({"agent": a, "action": "keep", "path": r["path"], "how": r.get("how")})
         elif s in ("copy-stale", "copy-edited"):
             steps.append({"agent": a, "action": "keep", "path": r["path"], "how": "copy", "note": s})
+        elif s == "missing" and a == "claude" and choices.get("claude") != "create":
+            # no CLAUDE.md: Claude has no other user-level file to read the shared one from, but making one is
+            # the user's call
+            steps.append({"agent": a, "action": "ask", "path": r["path"], "was": s})
         elif s in ("missing", "empty", "same"):
             steps.append({"agent": a, "action": "import" if a == "claude" else "link", "path": r["path"], "was": s})
         elif s in ("moved", "old"):
@@ -495,7 +567,7 @@ def plan(targets: list[str] | None = None, choices: dict[str, str] | None = None
     return {"source": {"path": _tilde(src), "exists": src_text is not None, "chars": len(new_text or ""),
                        "from": start_from},
             "targets": targets, "agents": [rows[a] for a in AGENTS], "steps": steps,
-            "changes": [x for x in steps if x["action"] not in ("keep",)]}
+            "changes": [x for x in steps if x["action"] not in ("keep", "ask")]}
 
 
 def _connect_file(agent: str, p: pathlib.Path, src: pathlib.Path, text: str, force_copy: bool) -> dict[str, Any]:
@@ -543,7 +615,7 @@ def apply(targets: list[str] | None = None, choices: dict[str, str] | None = Non
         now = round(time.time())
         for step in pl["steps"]:
             a, act = step["agent"], step["action"]
-            if a in ("source", "polycrew") or act in ("keep",):
+            if a in ("source", "polycrew") or act in ("keep", "ask"):
                 continue
             p = target_path(a)
             if act == "import":  # Claude: add one line at the top, keep everything else
@@ -712,7 +784,9 @@ def describe_plan(pl: dict[str, Any]) -> list[str]:
     words = {"keep": "already connected, unchanged", "import": "add one @ line at the top, rest unchanged",
              "wrap": "text moves into the shared file; this file keeps the @ line", "link": "link to the shared file",
              "replace": "back up, then link to the shared file", "retire": "old polycrew copy moved to backups",
-             "create": "create"}
+             "create": "create",
+             "ask": "no CLAUDE.md yet, so Claude does not read the shared file; left as is unless you choose to "
+                    "create one holding only the @ line"}
     for st in pl["steps"]:
         if st["agent"] == "source":
             continue

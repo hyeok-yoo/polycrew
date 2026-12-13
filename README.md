@@ -72,7 +72,7 @@ I don't lead with token counts. Apart from the context size the other AI reports
 ## Features
 
 - **One rules file.** Write your rules once in `~/.agents/AGENTS.md` (or wherever `sharing.source` points). Each AI is connected the way it already reads instructions:
-  - Claude Code: one `@~/.agents/AGENTS.md` line at the top of `CLAUDE.md`. The rest stays as text for Claude alone.
+  - Claude Code: one `@~/.agents/AGENTS.md` line at the top of `~/.claude/CLAUDE.md`. The rest stays as text for Claude alone. Claude Code 2.1.277+ reads a project folder's AGENTS.md directly, but only where that folder has no CLAUDE.md. The instructions it uses in every project still come from `~/.claude/CLAUDE.md` alone, so that one line connects them. If the file doesn't exist, Polycrew asks before creating it. When a project has both CLAUDE.md and AGENTS.md, Claude reads only CLAUDE.md, and you're told so at session start.
   - Antigravity: a link to the shared file in a rules folder. `GEMINI.md` stays as text for Antigravity alone.
   - Codex: `~/.codex/AGENTS.md` links to the shared file.
   - OpenCode: `~/.config/opencode/AGENTS.md`, only if you pick it, because free models may keep what they're sent.
@@ -122,7 +122,7 @@ Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit it
 - **Background start:** `autostart` starts the daemon at login (Windows Startup, macOS LaunchAgent, Linux XDG).
 - **Shortcut:** `shortcut` adds a dashboard launcher.
 - **Codex:** if `codex` is installed, `install` also adds Polycrew to `~/.codex/config.toml` so Codex can lead. Its tools are set to run without asking each time (`default_tools_approval_mode = "approve"`), because `codex exec` refuses tool calls that wait for approval; change it to `"prompt"` there if you'd rather be asked. Codex as a peer needs no setup beyond being signed in. New installs offer it; if you already have a `policy.json`, add it with `config set peers.enabled ...` or in the dashboard.
-- **Rules file:** `sync plan` shows what connecting would change, without changing it; `sync apply` does it. To switch an agent that has its own instructions, add `--replace codex`. Every file it changes is backed up to `~/.polycrew/shared/backups/` first. The pre-0.3 `~/.polycrew/shared/instructions.md` moves to the backups when you connect; until then nothing is written.
+- **Rules file:** `sync plan` shows what connecting would change, without changing it; `sync apply` does it. To switch an agent that has its own instructions, add `--replace codex`; to create a `~/.claude/CLAUDE.md` holding only the link line when there is none, add `--create-claude-md`. Every file it changes is backed up to `~/.polycrew/shared/backups/` first. The pre-0.3 `~/.polycrew/shared/instructions.md` moves to the backups when you connect; until then nothing is written.
 - **Shared memory and history:** `config set sharing.memory true` and `config set sharing.history true`. `sharing.memory_dir` can point at a notes folder you already keep.
 
 ## Examples

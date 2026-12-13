@@ -72,7 +72,7 @@ AI를 여럿 쓰다 보면 같은 규칙을 `CLAUDE.md`, Antigravity 규칙, Cod
 ## 기능
 
 - **규칙 파일 하나.** 규칙은 `~/.agents/AGENTS.md` 한 파일에 씁니다(`sharing.source`로 바꿀 수 있음). AI마다 그 파일을 읽는 방식대로 연결합니다.
-  - Claude Code: `CLAUDE.md` 맨 위에 `@~/.agents/AGENTS.md` 한 줄. 나머지는 Claude에게만 줄 내용으로 그대로 둡니다.
+  - Claude Code: `~/.claude/CLAUDE.md` 맨 위에 `@~/.agents/AGENTS.md` 한 줄. 나머지는 Claude에게만 줄 내용으로 그대로 둡니다. Claude Code 2.1.277부터는 프로젝트 폴더의 AGENTS.md를 바로 읽지만, 그 폴더에 CLAUDE.md가 없을 때만 읽습니다. 모든 프로젝트에 쓰이는 사용자 지침은 여전히 `~/.claude/CLAUDE.md` 하나여서 이 한 줄로 연결합니다. 이 파일이 없으면 새로 만들지 먼저 물어봅니다. 프로젝트에 CLAUDE.md와 AGENTS.md가 둘 다 있으면 Claude는 CLAUDE.md만 읽기 때문에, 세션을 시작할 때 그 사실을 알려 줍니다.
   - Antigravity: 규칙 폴더에 공용 파일로 가는 링크. `GEMINI.md`는 Antigravity에게만 줄 내용으로 그대로 둡니다.
   - Codex: `~/.codex/AGENTS.md`가 공용 파일로 가는 링크.
   - OpenCode: `~/.config/opencode/AGENTS.md`. 무료 모델은 받은 내용을 보관할 수 있어서 직접 고를 때만 연결합니다.
@@ -111,7 +111,7 @@ python3 polycrew_entry.py doctor
 - `autostart`는 로그인할 때 데몬을 띄웁니다. Windows 시작프로그램, macOS LaunchAgent, Linux XDG를 씁니다.
 - `shortcut`은 대시보드 바로가기를 만듭니다.
 - Codex: `codex`가 깔려 있으면 `install`이 `~/.codex/config.toml`에도 Polycrew를 등록해서 Codex가 지휘할 수 있습니다. `codex exec`는 허락을 기다리는 도구 호출을 거절하기 때문에, Polycrew 도구는 매번 묻지 않고 실행되게 등록합니다(`default_tools_approval_mode = "approve"`). 매번 묻게 하려면 그 파일에서 `"prompt"`로 바꾸십시오. 피어로 쓸 때는 Codex에 로그인만 되어 있으면 됩니다. 새로 설치하면 바로 켜지고, 이미 `policy.json`이 있다면 대시보드 설정이나 `config set peers.enabled ...`로 `codex`를 추가하십시오.
-- 규칙 파일: `sync plan`이 무엇을 바꿀지 보여 주기만 하고, `sync apply`가 그대로 연결합니다. 자기 지침이 있는 파일을 바꾸려면 `--replace codex`처럼 적습니다. 바꾸는 파일은 모두 `~/.polycrew/shared/backups/`에 먼저 백업합니다. 0.2 이전에 쓰던 `~/.polycrew/shared/instructions.md`는 연결할 때 백업 폴더로 옮겨지고, 그전까지는 아무 파일도 고치지 않습니다.
+- 규칙 파일: `sync plan`이 무엇을 바꿀지 보여 주기만 하고, `sync apply`가 그대로 연결합니다. 자기 지침이 있는 파일을 바꾸려면 `--replace codex`처럼 적고, `~/.claude/CLAUDE.md`가 없을 때 연결 한 줄만 든 파일을 만들려면 `--create-claude-md`를 붙입니다. 바꾸는 파일은 모두 `~/.polycrew/shared/backups/`에 먼저 백업합니다. 0.2 이전에 쓰던 `~/.polycrew/shared/instructions.md`는 연결할 때 백업 폴더로 옮겨지고, 그전까지는 아무 파일도 고치지 않습니다.
 - 공용 메모리와 대화 기록: `config set sharing.memory true`, `config set sharing.history true`. `sharing.memory_dir`로 이미 쓰는 메모 폴더를 지정할 수 있습니다.
 
 ## 쓰는 예

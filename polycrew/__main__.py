@@ -66,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     sy.add_argument("--agents", help="comma-separated agents to connect (plan/apply; default: installed ones but opencode)")
     sy.add_argument("--replace", action="append", default=[], choices=["claude", "antigravity", "codex", "opencode"],
                     help="back up this agent's own instruction file and connect it to the shared one (plan/apply)")
+    sy.add_argument("--create-claude-md", action="store_true",
+                    help="when there is no ~/.claude/CLAUDE.md, create one holding only the @ line (plan/apply)")
     sy.add_argument("--use", choices=["source", "claude", "antigravity", "codex", "opencode"])
     sy.add_argument("--dry-run", action="store_true")
     sy.add_argument("--quiet", action="store_true")
@@ -330,10 +332,16 @@ def _sync_cmd(args: argparse.Namespace) -> int:
     try:
         if args.action == "status":
             _print(sync.status())
+            note = sync.project_note(os.getcwd())
+            if note:
+                print(f"note for this folder: {note}")
             return 0
         if args.action in ("plan", "apply"):
             agents = [a.strip() for a in args.agents.split(",")] if args.agents else None
-            choices = {a: "replace" for a in args.replace} or None
+            choices = {a: "replace" for a in args.replace}
+            if args.create_claude_md:
+                choices["claude"] = "create"
+            choices = choices or None
             pl = sync.plan(agents, choices)
             print("\n".join(sync.describe_plan(pl)))
             if args.action == "plan" or args.dry_run:
@@ -395,6 +403,14 @@ def _brief(lead: str = "claude") -> int:
     except Exception:
         pass
     payload = _hook_payload()
+    if lead == "claude":
+        try:  # CLAUDE.md next to AGENTS.md in this project: Claude reads only CLAUDE.md
+            from . import sync
+            note = sync.project_note(_payload_cwd(payload) if payload else None)
+            if note:
+                notes.append(note)
+        except Exception:
+            pass
     if lead == "antigravity" and payload:
         try:  # key names only (no values): shows whether Antigravity passes the workspace folder
             from .util import data_dir
