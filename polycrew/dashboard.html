@@ -124,7 +124,6 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .gh span.n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .gh span.c { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .gh span.net, .room .net { font-size: 12px; white-space: nowrap; color: var(--ink-3); }
-.net.pos { color: var(--good); } .net.neg { color: var(--bad); }
 .seg.p5 { grid-template-columns: repeat(5, 1fr); margin-bottom: 12px; }
 .prange { display: flex; gap: 6px; align-items: center; margin: -4px 0 12px; font-size: 12px; color: var(--ink-3); }
 .prange input { height: 28px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; min-width: 0; flex: 1; }
@@ -208,8 +207,14 @@ kbd { font: 11px/16px var(--mono); padding: 1px 5px; border: 1px solid var(--lin
 .job .d { grid-column: 3; font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: right; white-space: nowrap; }
 .lock { display: flex; align-items: center; gap: 12px; padding: 4px 0; } .lock > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lock small { display: block; color: var(--ink-3); font-size: 12px; line-height: 16px; }
-.fig { font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -.01em; }
-.fig small { font-size: 14px; line-height: 20px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; margin-left: 6px; }
+.cmp { display: grid; gap: 10px; }
+.cmp .r { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; }
+.cmp .l { font-size: 13px; color: var(--ink-2); }
+.cmp .v { font-size: 24px; line-height: 28px; font-weight: 500; letter-spacing: -.01em; }
+.cmp .v small { font-size: 12px; font-weight: 400; color: var(--ink-3); letter-spacing: 0; margin-left: 4px; }
+.cmp .plot { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--track); position: relative; }
+.cmp .plot > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--fill); }
+.cmp .r.me .plot > i, .bar .plot > i.cost { background: var(--claude); }
 .figsub { font-size: 12px; line-height: 16px; color: var(--ink-3); margin: 4px 0 16px; }
 .bars { display: grid; gap: 12px; }
 .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; border-radius: 8px; padding: 4px 8px; margin: -4px -8px; position: relative; }
@@ -217,10 +222,7 @@ kbd { font: 11px/16px var(--mono); padding: 1px 5px; border: 1px solid var(--lin
 .bar .n { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .n span { color: var(--ink-3); }
 .bar .v { font-size: 13px; font-weight: 500; text-align: right; }
 .bar .plot { grid-column: 1 / -1; position: relative; height: 8px; }
-.bar .plot > i { position: absolute; top: 0; bottom: 0; background: var(--fill); }
-.bar .plot > i.pos { border-radius: 0 4px 4px 0; } .bar .plot > i.neg { border-radius: 4px 0 0 4px; background: var(--bad); }
-.bar.lead .plot > i.pos { background: var(--good); }
-.bar .plot > b { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--line-2); }
+.bar .plot > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--fill); }
 details.tbl { margin-top: 16px; font-size: 12px; } details.tbl summary { cursor: pointer; color: var(--ink-2); }
 .tw2 { overflow-x: auto; margin-top: 8px; } .tw2 table { border-collapse: collapse; width: 100%; line-height: 16px; }
 .tw2 th, .tw2 td { padding: 4px 0 4px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; font-weight: 400; } .tw2 th { color: var(--ink-3); }
@@ -345,7 +347,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
   .route.live > i { background: var(--ink); }
 }
-@media (forced-colors: active) { .track > i, .bar .plot > i, .route::before, .route::after, .turn::after, .job > i { forced-color-adjust: none; } }
+@media (forced-colors: active) { .track > i, .bar .plot > i, .cmp .plot > i, .route::before, .route::after, .turn::after, .job > i { forced-color-adjust: none; } }
 </style>
 </head>
 <body>
@@ -393,7 +395,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   <aside class="insp" aria-label="작업 현황">
     <section class="sec"><h2>실행 중</h2><div id="running"></div></section>
     <section class="sec" id="lockSec" hidden><h2>편집 잠금</h2><div id="locks"></div></section>
-    <section class="sec"><h2>위임 손익</h2>
+    <section class="sec"><h2>토큰 실측</h2>
       <div class="seg p5" role="group" aria-label="기간">
         <button type="button" data-period="1">오늘</button><button type="button" data-period="7">7일</button><button type="button" data-period="30">30일</button><button type="button" data-period="all">전체</button><button type="button" data-period="custom">지정</button>
       </div>
@@ -462,7 +464,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "에이전트 상황판": "Polycrew", "연결 중": "Connecting", "한도 새로고침": "Refresh limits", "설정": "Settings", "작업 현황": "Overview",
     "언어 전환": "Switch language", "대화방": "Rooms", "묶는 기준": "Group by", "프로젝트": "Project", "Claude 세션": "Claude session",
     "대화방 검색": "Search rooms", "검색": "Search", "대화 내용": "Conversation", "작업 과정": "Activity", "끼어들 내용": "Message",
-    "보내기": "Send", "실행 중": "Running", "편집 잠금": "Edit locks", "위임 손익": "Delegation savings", "기간": "Period", "오늘": "Today",
+    "보내기": "Send", "실행 중": "Running", "편집 잠금": "Edit locks", "토큰 실측": "Measured tokens", "기간": "Period", "오늘": "Today",
     "7일": "7d", "30일": "30d", "전체": "All", "지정": "Custom", "시작일": "Start date", "종료일": "End date", "최근 작업": "Recent jobs",
     "모델 변경": "Model changes", "검토 완료": "Mark reviewed", "지금 확인": "Check now", "화면": "Views", "대화": "Thread", "현황": "Overview",
     "닫기": "Close", "취소": "Cancel",
@@ -488,27 +490,27 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "폴더 없음": "No folder", "제목 없는 세션 {0}": "Untitled session {0}", "Claude 밖에서 시작(Antigravity·CLI)": "Started outside Claude Code (Antigravity or CLI)",
     "작업 중": "Working", "{0}개 작업 중": "{0} running", "찾는 대화방이 없습니다": "No matching rooms", "아직 맡긴 일이 없습니다": "Nothing delegated yet",
     "닫힌 방 숨기기 {0}": "Hide closed {0}", "닫힌 방 보기 {0}": "Show closed {0}",
-    "{0}턴": "{0} {0?turn|turns}", "컨텍스트 {0} 토큰": "{0} tokens of context", "순절약 {0}": "Net saved {0}", "미평가": "Unrated",
+    "{0}턴": "{0} {0?turn|turns}", "컨텍스트 {0} 토큰": "{0} tokens of context", "피어가 읽음 {0}, Claude {1}": "Peer read {0}, Claude {1}", "미평가": "Unrated",
     "지휘 Claude": "Lead Claude", "지휘 Antigravity": "Lead Antigravity", "Slack에서 시작": "Started from Slack", "기록 삭제": "Delete history", "대화방 닫기": "Close room",
     "대화방을 닫을까요": "Close this room?", "목록에서 숨깁니다. 기록은 남고 닫힌 방 보기에서 다시 볼 수 있습니다.": "It will be hidden from the list. History is kept and viewable under Show closed.",
     "닫지 못했습니다: {0}": "Couldn't close: {0}", "기록을 완전히 삭제할까요": "Delete history permanently?",
-    "되돌릴 수 없습니다. 위임 손익 숫자는 남고, Antigravity 쪽 사본은 지워지지 않습니다.": "This can't be undone. Savings figures are kept. The copy on the Antigravity side isn't deleted.",
+    "되돌릴 수 없습니다. 토큰 기록은 남고, Antigravity 쪽 사본은 지워지지 않습니다.": "This can't be undone. Token figures are kept. The copy on the Antigravity side isn't deleted.",
     "삭제": "Delete", "삭제하지 못했습니다: {0}": "Couldn't delete: {0}",
-    "{0} 토큰": "{0} tokens", "도구 {0}회": "{0} tool {0?call|calls}", "평가 {0}": "Rated {0}", "위임 손익 추정 {0}": "Est. savings {0}",
-    "미평가, 손익 추정 최대 {0}": "Unrated, est. savings up to {0}", "나": "You", "시스템": "System", "전체 보기 {0}자": "Show all, {0} chars",
+    "{0} 토큰": "{0} tokens", "도구 {0}회": "{0} tool {0?call|calls}", "평가 {0}": "Rated {0}", "대신 읽음 {0}, Claude {1}": "Read for Claude {0}, Claude {1}",
+    "나": "You", "시스템": "System", "전체 보기 {0}자": "Show all, {0} chars",
     "Claude가 다른 에이전트에게 일을 맡기면 여기에 대화가 쌓입니다": "Conversations appear here when Claude delegates work to another agent.",
     "{0} 작업 중": "{0} working", "불러오는 중": "Loading", "작업이 끝나면 보낼 수 있습니다": "You can send once the job finishes",
     "닫힌 대화방": "Closed room", "{0}에게 직접 말하기": "Message {0} directly", "보내지 못했습니다: {0}": "Couldn't send: {0}",
     "삭제된 대화": "Deleted room", "맡긴 일이 없습니다": "No jobs running", "기록이 없습니다": "No history", "접기": "Collapse", "전체 {0}건": "Show all {0}",
     "해제": "Release", "해제하지 못했습니다: {0}": "Couldn't release: {0}", "{0}가 편집 중": "{0} is editing",
-    "순절약 추정 {0}": "Est. net saved {0}", "없음": "none", ", 미평가분 {0}은 뺌": ", excluding unrated {0}",
+    "추정 순절약 {0}, 평가한 작업만": "Est. net saved {0}, rated jobs only", "없음": "none",
     "전체 기간": "All time", "처음": "start", "최근 {0}일": "Last {0}d", "끝난 작업이 쌓이면 표시됩니다": "Shown once jobs have finished",
-    "끝난 작업이 없습니다, {0}": "No finished jobs ({0})", "토큰 순절약 추정": "tokens, est. net saved",
-    "{0}, 평가한 {1}건 기준(실패는 손해로 셈). ": "{0}, based on {1} rated {1?job|jobs} (failures count as losses). ",
-    "미평가 {0}건({1})은 뺌": "{0} unrated {0?job|jobs} ({1}) excluded", "왼쪽 막대는 손해": "Bars to the left are losses",
+    "끝난 작업이 없습니다, {0}": "No finished jobs ({0})", "다른 AI가 대신 읽은 양": "Read by other AIs for Claude", "그동안 Claude 사용량": "Claude's usage meanwhile",
+    "{0}, 작업 {1}건": "{0}, {1} {1?job|jobs}", "평가 {0}건: 그대로 {1}, 고쳐서 {2}, 다시 {3}": "{0} rated: {1} as-is, {2} fixed, {3} redone", "{0} 읽음": "read {0}",
+    "읽음 {0}, Claude {1}": "read {0}, Claude {1}", "평균 읽음 {0}, 평균 Claude {1}": "Avg. read {0}, avg. Claude {1}",
+    "피어가 읽은 양은 피어의 컨텍스트 증가에서 지시와 답변을 뺀 값입니다. Claude가 쓴 양은 지시(출력이라 5배)와 답변을 더한 값입니다. 추정 순절약은 Claude가 그만큼을 직접 읽었으리라는 가정이라 크게 나올 수 있습니다.": "Peer read is the growth of the peer's context minus the prompt and the reply. Claude spent is the prompt (weighted 5x as output) plus the reply. Est. net saved assumes Claude would have read all of it itself, so it can run high.",
     "작업 {0}건, 평가 {1}건 중 통과 {2}건": "{0} {0?job|jobs}, {2} of {1} rated passed",
-    "평균 대신 읽음 {0}, 평균 위임 비용 {1}": "Avg. read avoided {0}, avg. delegation cost {1}",
-    "표로 보기": "View as table", "대상": "Target", "작업": "Jobs", "순절약": "Net saved", "대신 읽음": "Read avoided", "비용": "Cost",
+        "표로 보기": "View as table", "대상": "Target", "작업": "Jobs", "추정 순절약": "Est. net", "읽음": "Read", "Claude": "Claude",
     "변경": "Change", "새로 바뀐 모델이 없습니다": "No new model changes",
     "연결됨": "Connected", "토큰이 바뀌었습니다. 바탕화면 아이콘으로 다시 여세요": "Token changed. Reopen from the desktop icon",
     "데몬 연결 끊김, 다시 시도 중": "Daemon disconnected, retrying",
@@ -724,7 +726,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       var name = S.group === "project" ? srvLbl(s.project || "폴더 없음") : s.claude_title || (key ? T("제목 없는 세션 {0}", key.slice(0, 8)) : T("Claude 밖에서 시작(Antigravity·CLI)"));
       if (!by[key]) { by[key] = { key: S.group + ":" + key, name: name, rooms: [], at: 0 }; out.push(by[key]); }
       by[key].rooms.push(s); by[key].at = Math.max(by[key].at, num(s.updated) || 0);
-      var n = S.net[s.id]; if (n) { by[key].net = (by[key].net || 0) + n.net; by[key].rated = (by[key].rated || 0) + n.rated; by[key].unrated = (by[key].unrated || 0) + n.unrated; }
+      var n = S.net[s.id]; if (n) { by[key].net = (by[key].net || 0) + n.net; by[key].rated = (by[key].rated || 0) + n.rated; by[key].read = (by[key].read || 0) + n.read; by[key].cost = (by[key].cost || 0) + n.cost; }
     });
     return out.sort(function (a, b) { return b.at - a.at; });
   }
@@ -777,7 +779,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     if (!s) return;
     var nt = S.net[s.id];
     var meta = [s.model, num(s.turns) ? T("{0}턴", s.turns) : "", num(s.context_tokens) ? T("컨텍스트 {0} 토큰", ko(s.context_tokens)) : "",
-      nt ? T("순절약 {0}", nt.rated ? signed(nt.net) : T("미평가")) : ""].filter(Boolean).join(", ");
+      nt && nt.cost ? T("피어가 읽음 {0}, Claude {1}", tok(nt.read), tok(nt.cost)) : ""].filter(Boolean).join(", ");
     var shut = s.status === "closed";
     fill(box,
       h("div", { class: "tt" }, h("h2", { text: roomName(s) }),
@@ -790,7 +792,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     try { await api("POST", "/api/session/" + encodeURIComponent(s.id) + "/close"); pollStatus(); } catch (e) { toast(T("닫지 못했습니다: {0}", e.message)); }
   }
   async function del() {
-    var s = cur(); if (!s || !await ask(T("기록을 완전히 삭제할까요"), T("되돌릴 수 없습니다. 위임 손익 숫자는 남고, Antigravity 쪽 사본은 지워지지 않습니다."), T("삭제"))) return;
+    var s = cur(); if (!s || !await ask(T("기록을 완전히 삭제할까요"), T("되돌릴 수 없습니다. 토큰 기록은 남고, Antigravity 쪽 사본은 지워지지 않습니다."), T("삭제"))) return;
     try { await api("POST", "/api/session/" + encodeURIComponent(s.id) + "/delete"); delete S.msgs[s.id]; S.sel = null; pollStatus(); } catch (e) { toast(T("삭제하지 못했습니다: {0}", e.message)); }
   }
 
@@ -860,7 +862,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     if (Array.isArray(meta.tools) && meta.tools.length) a.push(T("도구 {0}회", meta.tools.length));
     if (j && num(j.started) && num(j.finished)) a.push(dur(j.finished - j.started));
     if (j && j.outcome) a.push(T("평가 {0}", OUTCOME[j.outcome] || j.outcome));
-    if (j && num(j.avoided) != null && num(j.claude_cost) != null) a.push(T(j.outcome ? "위임 손익 추정 {0}" : "미평가, 손익 추정 최대 {0}", signed(j.outcome === "redo" ? -j.claude_cost : j.outcome === "fixed" ? Math.round(j.avoided * 0.5) - j.claude_cost : j.avoided - j.claude_cost)));
+    if (j && num(j.avoided) != null && num(j.claude_cost) != null) a.push(T("대신 읽음 {0}, Claude {1}", tok(j.avoided), tok(j.claude_cost)));
     return a;
   }
   // The lead's own messages: Claude Code by default, Antigravity when it called polycrew (meta.lead).
@@ -975,9 +977,9 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   $("btnMore").addEventListener("click", function () { S.more = !S.more; renderJobs(S.st); });
 
   function netEl(g, tag) {
-    if (!g.rated && !g.unrated) return null;
-    var tip = T("순절약 추정 {0}", g.rated ? signed(g.net) : T("없음")) + (g.unrated ? T(", 미평가분 {0}은 뺌", signed(g.unrated)) : "");
-    return h(tag, { class: "net num " + (g.rated ? (g.net < 0 ? "neg" : "pos") : ""), "data-tip": tip, text: g.rated ? signed(g.net) : T("미평가") });
+    if (!g.cost) return null;
+    var tip = T("피어가 읽음 {0}, Claude {1}", tok(g.read), tok(g.cost)) + "\n" + T("추정 순절약 {0}, 평가한 작업만", g.rated ? signed(g.net) : T("없음"));
+    return h(tag, { class: "net num", "data-tip": tip, text: T("{0} 읽음", tok(g.read)) });
   }
   function day(v, end) { if (!v) return null; var d = new Date(v + "T00:00:00"); if (isNaN(d)) return null; if (end) d.setDate(d.getDate() + 1); return d.getTime() / 1000; }
   function periodQuery() {
@@ -999,7 +1001,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     var q = periodQuery();
     return api("GET", "/api/savings" + (q ? "?" + q : "")).then(function (r) {
       var net = {};
-      ((r && r.by_session) || []).forEach(function (x) { net[x.session_id] = { net: num(x.net_total) || 0, rated: num(x.rated) || 0, unrated: num(x.net_unrated) || 0, jobs: num(x.jobs) || 0 }; });
+      ((r && r.by_session) || []).forEach(function (x) { net[x.session_id] = { net: num(x.net_total) || 0, rated: num(x.rated) || 0, read: num(x.read_total) || 0, cost: num(x.cost_total) || 0, jobs: num(x.jobs) || 0 }; });
       S.net = net; renderRooms(); renderHead(); renderScore(r && r.period);
     }).catch(function () {});
   }
@@ -1014,27 +1016,33 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     rows = Array.isArray(rows) ? rows.slice() : [];
     if (!changed("score", [rows, periodLabel()])) return;
     if (!rows.length) { fill($("score"), h("p", { class: "none", text: S.period === "all" ? T("끝난 작업이 쌓이면 표시됩니다") : T("끝난 작업이 없습니다, {0}", periodLabel()) })); return; }
-    rows.forEach(function (r) { r.net = num(r.net_total) || 0; });
-    var skipped = rows.reduce(function (a, r) { return a + (num(r.net_unrated) || 0); }, 0);
-    rows.sort(function (a, b) { return !!b.rated - !!a.rated || b.net - a.net; });
-    var max = Math.max.apply(null, rows.map(function (r) { return r.net; }).concat(0)), min = Math.min.apply(null, rows.map(function (r) { return r.net; }).concat(0)), span = max - min || 1, zero = -min / span * 100;
-    var total = rows.reduce(function (a, r) { return a + r.net; }, 0), jobs = rows.reduce(function (a, r) { return a + (num(r.jobs) || 0); }, 0), rated = rows.reduce(function (a, r) { return a + (num(r.rated) || 0); }, 0);
+    var sum = function (k) { return rows.reduce(function (a, r) { return a + (num(r[k]) || 0); }, 0); };
+    rows.forEach(function (r) { r.read = num(r.read_total) || 0; r.cost = num(r.cost_total) || 0; r.net = num(r.net_total) || 0; });
+    rows.sort(function (a, b) { return b.read - a.read || b.cost - a.cost; });
+    var read = sum("read"), cost = sum("cost"), jobs = sum("jobs"), rated = sum("rated"), top = Math.max.apply(null, rows.map(function (r) { return r.read || r.cost; }).concat(1));
     var name = function (r) { return peerName(r.peer) + " " + (CAT[r.category] || r.category || T("기타")); };
+    var pct = function (v, of) { return "width:max(" + Math.min(100, v / (of || 1) * 100) + "%,2px)"; };
+    var row = function (label, v, w, me) {
+      return h("div", { class: "r" + (me ? " me" : "") }, h("span", { class: "l", text: label }), h("span", { class: "v num" }, tok(v), h("small", { text: T("토큰") })),
+        h("div", { class: "plot" }, h("i", { style: w })));
+    };
+    var how = T("피어가 읽은 양은 피어의 컨텍스트 증가에서 지시와 답변을 뺀 값입니다. Claude가 쓴 양은 지시(출력이라 5배)와 답변을 더한 값입니다. 추정 순절약은 Claude가 그만큼을 직접 읽었으리라는 가정이라 크게 나올 수 있습니다.");
     fill($("score"),
-      h("div", { class: "fig num" }, signed(total), h("small", { text: T("토큰 순절약 추정") })),
-      h("p", { class: "figsub", text: T("{0}, 평가한 {1}건 기준(실패는 손해로 셈). ", periodLabel(), rated) + (jobs > rated ? T("미평가 {0}건({1})은 뺌", jobs - rated, signed(skipped)) : T("왼쪽 막대는 손해")) }),
-      h("div", { class: "bars" }, rows.map(function (r, n) {
-        var w = Math.abs(r.net) / span * 100, lines = [name(r) + ", " + (r.model || ""), T("작업 {0}건, 평가 {1}건 중 통과 {2}건", num(r.jobs) || 0, num(r.rated) || 0, num(r.ok) || 0), T("평균 대신 읽음 {0}, 평균 위임 비용 {1}", tok(r.avg_avoided), tok(r.avg_cost))];
-        var bar = h("i", { class: r.net < 0 ? "neg" : "pos", style: "width:max(" + w + "%,2px);" + (r.net < 0 ? "right:" + (100 - zero) + "%" : "left:" + zero + "%") });
-        return h("div", { class: "bar num" + (n === 0 && r.net > 0 ? " lead" : ""), tabindex: "0", "data-tip": lines.join("\n"), role: "img", "aria-label": lines.join(", ") + ", " + T("순절약 {0}", signed(r.net)) },
-          h("span", { class: "n" }, name(r)), h("span", { class: "v", style: r.rated ? null : "font-weight:400;color:var(--ink-3)", text: r.rated ? signed(r.net) : T("미평가") }),
-          h("div", { class: "plot" }, r.rated ? bar : null, h("b", { style: "left:" + zero + "%" })));
+      h("div", { class: "cmp", role: "img", "data-tip": how, "aria-label": T("다른 AI가 대신 읽은 양") + " " + tok(read) + ", " + T("그동안 Claude 사용량") + " " + tok(cost) },
+        row(T("다른 AI가 대신 읽은 양"), read, pct(read, Math.max(read, cost))), row(T("그동안 Claude 사용량"), cost, pct(cost, Math.max(read, cost)), true)),
+      h("p", { class: "figsub", text: T("{0}, 작업 {1}건", periodLabel(), jobs) + (rated ? ". " + T("평가 {0}건: 그대로 {1}, 고쳐서 {2}, 다시 {3}", rated, sum("ok"), sum("fixed"), rated - sum("ok") - sum("fixed")) : "") }),
+      h("div", { class: "bars" }, rows.map(function (r) {
+        var lines = [name(r) + ", " + (r.model || ""), T("작업 {0}건, 평가 {1}건 중 통과 {2}건", num(r.jobs) || 0, num(r.rated) || 0, num(r.ok) || 0),
+          T("평균 읽음 {0}, 평균 Claude {1}", tok(r.avg_avoided), tok(r.avg_cost)), T("추정 순절약 {0}, 평가한 작업만", r.rated ? signed(r.net) : T("없음"))];
+        return h("div", { class: "bar num", tabindex: "0", "data-tip": lines.join("\n"), role: "img", "aria-label": lines.join(", ") },
+          h("span", { class: "n" }, name(r)), h("span", { class: "v", text: T("읽음 {0}, Claude {1}", tok(r.read), tok(r.cost)) }),
+          h("div", { class: "plot" }, r.read ? h("i", { style: pct(r.read, top) }) : null, h("i", { class: "cost", style: pct(r.cost, top) })));
       })),
       h("details", { class: "tbl" }, h("summary", { text: T("표로 보기") }), h("div", { class: "tw2" }, h("table", { class: "num" },
-        h("thead", null, h("tr", null, [T("대상"), T("작업"), T("통과"), T("대신 읽음"), T("비용"), T("순절약")].map(function (x) { return h("th", { text: x }); }))),
+        h("thead", null, h("tr", null, [T("대상"), T("작업"), T("통과"), T("읽음"), T("Claude"), T("추정 순절약")].map(function (x) { return h("th", { text: x }); }))),
         h("tbody", null, rows.map(function (r) {
-          return h("tr", null, [name(r), num(r.jobs) || 0, r.rated ? (num(r.ok) || 0) + "/" + r.rated : T("미평가"), tok(r.avg_avoided), tok(r.avg_cost), signed(r.net)].map(function (x) { return h("td", { text: String(x) }); }));
-        }))))));
+          return h("tr", null, [name(r), num(r.jobs) || 0, r.rated ? (num(r.ok) || 0) + "/" + r.rated : T("미평가"), tok(r.read), tok(r.cost), r.rated ? signed(r.net) : "-"].map(function (x) { return h("td", { text: String(x) }); }));
+        })))), h("p", { class: "figsub", style: "margin:8px 0 0", text: how })));
   }
   function renderChanges(list, count) {
     if (!changed("chg", [list, count])) return;

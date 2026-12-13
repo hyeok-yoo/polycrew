@@ -1,30 +1,30 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Polycrew: Claude Code, Antigravity, OpenCode를 지금 쓰는 구독 그대로 한 팀으로" width="100%">
+  <img src="docs/banner.ko.png" alt="AI 사용량, 금방 바닥나죠? 오래 읽고 검사하는 일은 다른 AI에게 넘기세요. 지금 쓰는 구독 그대로. 실제 작업 예: Claude가 고친 코드를 Gemini가 26.5만 토큰어치 읽고 진짜 버그 14개를 찾는 동안 Claude 사용량은 5천 토큰이었습니다." width="100%">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>한국어</b></p>
 
-<h3 align="center">Claude Code, Antigravity, OpenCode를 한 팀으로.<br>API 키 없이, 지금 쓰는 구독 그대로.</h3>
+<h3 align="center">AI 하나에 다 시키면 사용량이 금방 바닥나요.<br>오래 읽고 검사하는 일은 다른 AI에게 넘기세요. 지금 쓰는 구독 그대로요.</h3>
+
+#### 이런 일이 됩니다
+
+- "로그 폴더는 Gemini한테 읽혀서 왜 실패했는지 알려 줘"라고 하면, Gemini가 자기 사용량으로 다 읽고 결론만 돌려줘요. Claude 사용량은 결론을 받는 만큼만 들어요.
+- 코드를 고치면 다른 회사 AI가 한 번 더 검사해요. 같은 AI가 다시 보면 놓치는 걸 잡아내요.
+- Claude를 주로 쓰든 Gemini(Antigravity)를 주로 쓰든 됩니다. 주로 쓰는 쪽이 다른 쪽에게 일을 넘겨요.
+
+Claude Code와 Antigravity를 이미 깔아 두었다면 API 키나 추가 요금 없이 씁니다. [설치 방법 보기](#설치)
 
 <p align="center">
-지침과 메모리를 함께 쓰고, 일을 서로 넘기고, 새 모델이 나오면 알아서 갈아탑니다.<br>
-Polycrew는 MCP 서버입니다. 어느 에이전트로 지휘하든 다른 회사 모델에게 두 번째 의견을 묻고,<br>
-큰 파일 읽기와 잡일을 넘길 수 있습니다. 맡길 때마다 실제로 토큰을 아꼈는지도 기록합니다.
+  <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4c4c4c?style=for-the-badge" alt="Windows, macOS, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20NC%201.0-2ea44f?style=for-the-badge" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="https://glama.ai/mcp/servers/hyeok-yoo/polycrew"><img src="https://glama.ai/mcp/servers/hyeok-yoo/polycrew/badges/score.svg" alt="Polycrew on Glama" height="28"></a>
+  <a href="https://github.com/hyeok-yoo/polycrew/stargazers"><img src="https://img.shields.io/github/stars/hyeok-yoo/polycrew?style=for-the-badge&color=f5c518" alt="Stars"></a>
+  <a href="https://github.com/sponsors/hyeok-yoo"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4c4c4c?style=for-the-badge" alt="Windows, macOS, Linux">
-  <img src="https://img.shields.io/badge/MCP-server-111111?style=for-the-badge" alt="MCP server">
-  <img src="https://img.shields.io/badge/Claude%20Code-lead%20or%20peer-D97757?style=for-the-badge" alt="Claude Code: lead or peer">
-  <img src="https://img.shields.io/badge/Antigravity-lead%20or%20peer-4285F4?style=for-the-badge" alt="Antigravity: lead or peer">
-  <img src="https://img.shields.io/badge/OpenCode-peer-128a6b?style=for-the-badge" alt="OpenCode: peer">
-  <br>
-  <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20NC%201.0-2ea44f?style=for-the-badge" alt="License"></a>
-  <a href="https://glama.ai/mcp/servers/hyeok-yoo/polycrew"><img src="https://glama.ai/mcp/servers/hyeok-yoo/polycrew/badges/score.svg" alt="Polycrew MCP server on Glama" height="28"></a>
-  <a href="https://github.com/hyeok-yoo/polycrew/stargazers"><img src="https://img.shields.io/github/stars/hyeok-yoo/polycrew?style=for-the-badge&color=f5c518" alt="Stars"></a>
-  <a href="https://github.com/sponsors/hyeok-yoo"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <img src="docs/demo/demo.gif" alt="상황판 데모(예시 데이터): 다른 AI가 일하는 과정, 누가 얼마나 읽고 썼는지, 새 모델로 갈아타기" width="100%">
 </p>
 
 <p align="center">
@@ -35,10 +35,6 @@ Polycrew는 MCP 서버입니다. 어느 에이전트로 지휘하든 다른 회�
   <a href="#구조">구조</a> ·
   <a href="#자주-묻는-것">자주 묻는 것</a> ·
   <a href="#후원">후원</a>
-</p>
-
-<p align="center">
-  <img src="docs/demo/demo.gif" alt="대시보드 데모(예시 데이터)" width="100%">
 </p>
 
 ## 만든 이유
@@ -58,12 +54,14 @@ Claude Code를 하루 종일 쓰면서 계속 걸리는 게 두 가지 있었습
 |---|---|---|
 | 새 모델 출시 | 설정을 손으로 수정 | 토큰 없이 감지, Claude가 갈아타고 알려 줌 |
 | Claude가 짠 걸 검토 | Claude가 자기 걸 다시 봄 | 다른 회사 모델이 계획·diff를 검토, Claude가 지적마다 확인 |
-| 위임이 이득이었나 | 모름 | 작업마다 아낀 토큰과 든 토큰, `ok`/`fixed`/`redo` 평가 |
+| 넘긴 게 이득이었나 | 모름 | 작업마다 다른 AI가 읽은 양과 Claude 사용량, `ok`/`fixed`/`redo` 평가 |
 | 상대 한도 부족 | 오류가 나야 앎 | 보내기 전에 이유와 함께 거절 |
 | 오래 걸리는 작업 | 고정 시간에 강제 종료 | 활동이 한동안 없을 때만 중단 |
 | 상대가 뭘 하는지 | 기다리는 수밖에 | 생각·파일·명령·계획을 실시간으로 |
 
-제가 지금까지 쓴 기록은 위임 16건입니다. 그중 15건을 평가했는데, 그대로 쓴 게 12건, 고쳐서 쓴 게 3건, 다시 시킨 건 없었습니다. Gemini 리뷰 8건은 건당 파일 약 12.9만 토큰을 대신 읽었고, Claude가 쓴 건 건당 약 4.5천 토큰이었습니다. 그중 한 리뷰에서는 Claude가 짠 diff에서 Gemini가 실제 결함 14개를 찾았고(오래된 클로저, 비동기 초기화 경쟁 상태 등) 거의 다 반영했습니다. 물론 틀릴 때도 있습니다. 없는 디코딩 버그를 지적한 적도 있고, 같은 문제의 변형을 놓친 적도 있습니다. 그래서 그대로 적용하지 않고 Claude가 지적마다 확인한 뒤 평가합니다. 모두 한 사람이 쓴 기록을 Polycrew가 집계한 값이라 벤치마크는 아닙니다.
+제 기록(2026-11-24부터, 설치 확인용 시험 6건 제외)에는 넘긴 일 35건이 있습니다. Claude가 평가한 22건 중 그대로 쓴 게 14건, 고쳐서 쓴 게 6건, 다시 시킨 게 2건(둘 다 10분 시간 초과)입니다. Gemini 코드 리뷰 12건은 건당 평균 약 11.2만 토큰을 읽었고, 그동안 Claude 사용량은 건당 평균 약 4.4천 토큰이었습니다. 그중 한 리뷰에서는 Claude가 짠 diff에서 Gemini가 실제 결함 14개를 찾았고(오래된 클로저, 비동기 초기화 경쟁 상태 등) 거의 다 반영했습니다. 물론 틀릴 때도 있습니다. 없는 디코딩 버그를 지적한 적도 있고, 같은 문제의 변형을 놓친 적도 있습니다. 그래서 그대로 적용하지 않고 Claude가 지적마다 확인한 뒤 평가합니다.
+
+숫자를 어떻게 세는지도 적어 둡니다. 다른 AI가 읽은 양은 그쪽 대화의 컨텍스트가 늘어난 양에서 지시와 답변을 뺀 값입니다. Claude 사용량은 Claude가 쓴 지시(출력이라 5배로 셈)와 돌려받은 답변을 더한 값이고, 글자 수로 추정합니다. 상황판에는 "추정 순절약"도 있지만, Claude가 그만큼을 직접 다 읽었으리라는 가정이라 실제보다 크게 나옵니다. 그래서 앞에 내세우지 않습니다. 한 사람의 기록이라 벤치마크도 아닙니다.
 
 ## 기능
 
@@ -72,9 +70,9 @@ Claude Code를 하루 종일 쓰면서 계속 걸리는 게 두 가지 있었습
 - **Claude Code로도, Antigravity로도 지휘합니다.** 서로가 서로의 피어입니다. Antigravity는 Claude Code에게 리뷰나 꼼꼼한 수정을 맡기고(Claude 요금제로 백그라운드 실행), Claude Code는 Gemini에게 묻습니다. OpenCode 무료 모델은 양쪽의 잡일을 받습니다. 자기 자신은 피어 목록에 뜨지 않습니다.
 - **다른 회사 모델의 두 번째 의견.** Claude가 자기 계획이나 diff를 Gemini 같은 피어에게 독립 검토로 보내고, 지적을 코드와 맞춰 본 뒤 맞는 것만 반영합니다. 평가가 쌓이면 어떤 일에 두 번째 의견이 값을 하는지 보입니다.
 - **모델 추적과 자동 교체.** 약 20시간마다 `agy models`, `opencode models`, 공개 점수를 비교합니다. 모델 토큰은 쓰지 않습니다. 다음 세션이 시작될 때 Claude가 바뀐 점을 보고, 더 나은 모델이 있으면 `crew_config`로 `light`/`std`/`deep` 배정을 옮깁니다. `auto`·`ask`·`off` 중에서 고를 수 있습니다.
-- **위임 손익 기록.** 작업마다 아낀 토큰과 든 토큰을 남깁니다. Claude가 결과를 평가하고, 손해 보는 유형의 작업은 더 맡기지 말라고 알려 줍니다.
+- **넘긴 일 기록.** 작업마다 다른 AI가 읽은 양과 Claude 사용량을 남깁니다. Claude가 결과를 평가하고, 손해 보는 유형의 작업은 더 맡기지 말라고 알려 줍니다.
 - **한도 기준.** Antigravity의 5시간·주간 잔량이 정한 값보다 적거나, 하루 상한을 켜 두었을 때 그 수를 넘으면 위임을 거절합니다(상한은 기본으로 꺼져 있습니다). 계정 정지 오류가 나면 바로 멈춥니다.
-- **실시간 대시보드.** 작업별 생각·도구 호출·파일·명령·계획·응답과 한도, 손익을 보여 줍니다. 영어와 한국어로 쓸 수 있습니다.
+- **실시간 대시보드.** 작업별 생각·도구 호출·파일·명령·계획·응답과 한도, 토큰 기록을 보여 줍니다. 영어와 한국어로 쓸 수 있습니다.
 - **이어지는 대화.** 같은 `label`을 쓰면 같은 대화가 이어져서 맥락을 다시 보내지 않아도 됩니다.
 - **범위가 정해진 편집 작업.** `edit=true`에는 작업 폴더 안의 `scope`가 꼭 필요합니다. 작업이 끝날 때까지 그 경로는 Claude도 못 건드리게 잠깁니다.
 - **사람도 AI도 바꿀 수 있는 설정.** 조정할 수 있는 값은 모두 설명과 검증이 붙은 키 하나씩입니다. Claude에게 말하거나, 대시보드나 CLI로 바꿉니다.
@@ -109,7 +107,7 @@ python3 polycrew_entry.py doctor
 
 > logs 폴더 Gemini한테 읽혀서 어젯밤 작업이 왜 실패했는지 알려 줘
 
-Claude가 `crew_ask`로 넘깁니다. Gemini가 자기 한도로 읽고 결론만 돌려줍니다. 대시보드에 이 작업의 추정 절약량이 뜨고, Claude가 결과를 평가합니다.
+Claude가 `crew_ask`로 넘깁니다. Gemini가 자기 한도로 읽고 결론만 돌려줍니다. 대시보드에 Gemini가 읽은 양과 Claude 사용량이 뜨고, Claude가 결과를 평가합니다.
 
 **규칙을 말로 정하기.**
 
@@ -155,7 +153,7 @@ flowchart LR
 | `crew_ask` | `gemini`, `claude`, `opencode`, `agy-claude`에게 레벨을 정해 일을 맡김 |
 | `crew_wait` | 작업 결과 받기 |
 | `crew_rate` | 결과가 쓸 만했는지 기록(배정 판단에 쓰임) |
-| `crew_status` | 작업, 한도, 성적표, 절약량 |
+| `crew_status` | 작업, 한도, 성적표, 토큰 기록 |
 | `crew_registry` | 감지된 모델 변경과 판단에 필요한 정보 |
 | `crew_config` | 설정 읽기·바꾸기 |
 | `crew_sync` | 공용 지침 상태 확인, 맞추기, 충돌 시 유지할 쪽 선택 |
@@ -208,5 +206,5 @@ CI에서 macOS(arm64·인텔), Windows, Linux로 테스트를 돌립니다. 저�
 
 <p align="center">
 만든 사람 <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Google, Anthropic, OpenCode, Artificial Analysis와 관계없는 개인 프로젝트입니다.<br>
-모델 점수는 본인 무료 키로 <a href="https://artificialanalysis.ai">Artificial Analysis</a> API에서 받아 옵니다. 데모와 배너는 예시 데이터입니다.
+모델 점수는 본인 무료 키로 <a href="https://artificialanalysis.ai">Artificial Analysis</a> API에서 받아 옵니다. 데모 화면은 예시 데이터이고, 배너의 대화는 실제 작업 1건의 기록입니다.
 </p>

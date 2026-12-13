@@ -2,6 +2,8 @@
 // Usage: node record.mjs <outDir> [--shots] [--scale 1|1.3333]
 // Needs playwright-core (PLAYWRIGHT_CORE env = path to the package) and a local Chrome.
 // Start the preview first:  PREVIEW_STEP=1.3 python tests/preview_dashboard.py
+// Then make the GIF (960x540, 12 fps):
+//   ffmpeg -f concat -i <outDir>/frames/list.ffconcat -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" docs/demo/demo.gif
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -48,7 +50,7 @@ await page.evaluate(() => {
   const cap = mk("demoCap"), badge = mk("demoBadge"), end = mk("demoEnd");
   badge.textContent = "Sample data";
   badge.showPopover();
-  end.innerHTML = "<h1>polycrew</h1><p>Claude Code delegates to Antigravity and OpenCode,<br>and moves to new models on its own.</p>" +
+  end.innerHTML = "<h1>Polycrew</h1><p>Hand the long reading and checking to another AI.<br>On the subscriptions you already have.</p>" +
     "<p><b>github.com/hyeok-yoo/polycrew</b></p>";
   window.__top = () => { for (const p of [badge, cap]) if (p.matches(":popover-open")) { p.hidePopover(); p.showPopover(); } };
   window.__cap = (html) => {
@@ -89,17 +91,17 @@ const savingsSel = "aside.insp section:nth-of-type(3)";
 if (!SHOTS) await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
 
 // 1. overview
-await cap("Claude Code hands work to <b>Antigravity</b> and <b>OpenCode</b>, and stays the lead.");
+await cap("Claude hands the long reading to <b>Gemini</b> and the busywork to <b>OpenCode</b>.");
 await wait(3600); await mark("overview");
 
 // 2. live activity of the running job
-await cap("See the peer work live: its thinking, files it reads, commands, its plan.");
+await cap("Watch it work live: what it reads, what it runs, its plan.");
 await wait(4400); await mark("activity-mid");
 await wait(4400); await mark("activity-end");
 
 // 3. every job is scored
 await ring(savingsSel, true);
-await cap("Every delegation is scored: tokens it saved against tokens it cost.");
+await cap("Every job is logged: how much the helper read, and how much Claude spent.");
 await wait(3600); await mark("savings");
 await ring(savingsSel, false);
 
@@ -107,7 +109,7 @@ await ring(savingsSel, false);
 await page.evaluate(() => document.getElementById("changes").scrollIntoView({ block: "center" }));
 await wait(500);
 await ring("#changes", true);
-await cap("A new model ships. polycrew spots it without spending a model token…");
+await cap("A new model ships. Polycrew spots it without spending a model token…");
 await wait(3400); await mark("model-change");
 await ring("#changes", false);
 

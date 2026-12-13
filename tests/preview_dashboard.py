@@ -64,7 +64,7 @@ MSGS = {
 def job(i, s, peer, status, cat, outcome=None, ago=100, error=None):
     return {"id": i, "session_id": s, "peer": peer, "status": status, "category": cat, "outcome": outcome, "model": "m",
             "prompt": "Performance audit", "created": T - ago - 60, "started": T - ago - 60,
-            "finished": None if status == "running" else T - ago, "avoided": 21000, "claude_cost": 2300,
+            "finished": None if status == "running" else T - ago, "avoided": 104000, "claude_cost": 4500,
             "usage": json.dumps({"total": 48211}), "error": error}
 
 
@@ -80,7 +80,7 @@ def iso(s):
 
 
 STATUS = {
-    "version": "0.1.0", "quota_age_s": 130, "agy": {"today": 3, "max": 8, "suspended": None}, "pending_changes": 1, "retention": {"close_idle_days": 7, "delete_days": 30},
+    "version": "0.1.0", "quota_age_s": 130, "agy": {"today": 3, "max": 0, "suspended": None}, "pending_changes": 1, "retention": {"close_idle_days": 7, "delete_days": 30},
     "gates": {"agy_claude_min_weekly_pct": 50, "agy_claude_min_5h_pct": 30, "gemini_min_5h_pct": 10, "gemini_min_weekly_pct": 5},
     "quota": {"gemini": {"5h": {"pct": 91, "reset": iso(4700)}, "weekly": {"pct": 24, "reset": iso(500000)}},
               "claude": {"5h": {"pct": 100, "reset": iso(17000)}, "weekly": {"pct": 42, "reset": iso(590000)}}},
@@ -90,13 +90,13 @@ STATUS = {
         "opencode": {"requests": 12, "tokens": 181849, "limited_at": None}}}
 
 
-def score(peer, cat, jobs, rated, ok, net, avoided, cost):
-    return {"peer": peer, "model": "m", "category": cat, "jobs": jobs, "rated": rated, "ok": ok, "net_total": net,
-            "avg_avoided": avoided, "avg_cost": cost}
+def score(peer, cat, jobs, rated, ok, fixed, net, avoided, cost):
+    return {"peer": peer, "model": "m", "category": cat, "jobs": jobs, "rated": rated, "ok": ok, "fixed": fixed, "net_total": net,
+            "avg_avoided": avoided, "avg_cost": cost, "read_total": avoided * jobs, "cost_total": cost * jobs}
 
 
-SCORE = [score("gemini", "review", 6, 5, 4, 41200, 9800, 1900), score("gemini", "read", 3, 2, 1, 12400, 6000, 1500),
-         score("opencode", "test", 2, 2, 1, 900, 2100, 1500), score("opencode", "docs", 1, 1, 0, -2300, 0, 2300)]
+SCORE = [score("gemini", "review", 6, 5, 4, 1, 436500, 102000, 4500), score("gemini", "read", 3, 2, 1, 1, 96600, 70000, 4200),
+         score("opencode", "test", 2, 2, 1, 1, 69600, 52000, 4200), score("opencode", "docs", 1, 1, 0, 0, -2300, 0, 2300)]
 
 
 import os, sys, tempfile  # noqa: E401,E402
@@ -172,10 +172,10 @@ class H(BaseHTTPRequestHandler):
         if r == "/api/scorecard":
             return self.out([] if EMPTY else SCORE)
         if r == "/api/savings":
-            by = [{"session_id": "s1", "jobs": 2, "rated": 1, "net_total": 41200, "net_unrated": 8000},
-                  {"session_id": "s2", "jobs": 1, "rated": 1, "net_total": 12400, "net_unrated": 0},
-                  {"session_id": "s3", "jobs": 3, "rated": 3, "net_total": -1400, "net_unrated": 0},
-                  {"session_id": "s5", "jobs": 1, "rated": 0, "net_total": 0, "net_unrated": 9000}]
+            by = [{"session_id": "s1", "jobs": 2, "rated": 1, "net_total": 99500, "net_unrated": 8000, "read_total": 210000, "cost_total": 9100},
+                  {"session_id": "s2", "jobs": 1, "rated": 1, "net_total": 97600, "net_unrated": 0, "read_total": 102000, "cost_total": 4400},
+                  {"session_id": "s3", "jobs": 3, "rated": 3, "net_total": -1400, "net_unrated": 0, "read_total": 52000, "cost_total": 6500},
+                  {"session_id": "s5", "jobs": 1, "rated": 0, "net_total": 0, "net_unrated": 65800, "read_total": 70000, "cost_total": 4200}]
             return self.out({"by_session": [] if EMPTY else by, "period": [] if EMPTY or "since=" in q and "until=" in q else SCORE})
         if r.endswith("/activity"):
             return self.out(activity(r.split("/")[3], int((q.split("after=")[-1] if "after=" in q else "0") or 0)))

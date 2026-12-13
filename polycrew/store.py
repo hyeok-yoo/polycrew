@@ -206,7 +206,8 @@ class Store:
         return where, tuple(args)
 
     def scorecard(self, since: float | None = None, until: float | None = None) -> list[dict[str, Any]]:
-        """Per (peer, model, category): acceptance and the ESTIMATED Claude-quota net saving.
+        """Per (peer, model, category): acceptance, what the peer read (read_total) against what Claude spent
+        (cost_total), and the ESTIMATED Claude-quota net saving.
 
         net_total counts settled jobs only: ok -> avoided-cost, fixed -> avoided*0.5-cost, redo/error -> -cost.
         Unrated work is unproven, so its raw estimate is reported apart as net_unrated.
@@ -217,6 +218,7 @@ class Store:
             f" SUM({self.SETTLED}) AS rated, SUM(outcome='ok') AS ok, SUM(outcome='fixed') AS fixed,"
             " SUM(outcome='redo') AS redo, SUM(status='error') AS errors,"
             " CAST(AVG(avoided) AS INTEGER) AS avg_avoided, CAST(AVG(claude_cost) AS INTEGER) AS avg_cost,"
+            " SUM(COALESCE(avoided,0)) AS read_total, SUM(claude_cost) AS cost_total,"
             f" SUM({self.UNRATED}) AS net_unrated, SUM({self.NET}) AS net_total,"
             f" SUM(({self.NET})>0) AS net_positive"
             f" FROM jobs WHERE {where} GROUP BY peer, model, category ORDER BY peer, model, category", args)
@@ -225,8 +227,10 @@ class Store:
         """Net saving per polycrew conversation (with its Claude session), for the dashboard's per-session view."""
         where, args = self._period(since, until)
         q = ("SELECT j.session_id, s.claude_session, s.peer, s.label, COUNT(*) AS jobs, SUM(j.settled) AS rated,"
-             " SUM(j.unrated) AS net_unrated, SUM(j.net) AS net_total, MAX(j.at) AS last FROM"
+             " SUM(j.unrated) AS net_unrated, SUM(j.net) AS net_total, SUM(j.read) AS read_total, SUM(j.cost) AS cost_total,"
+             " MAX(j.at) AS last FROM"
              f" (SELECT session_id, {self.SETTLED} AS settled, {self.UNRATED} AS unrated, {self.NET} AS net,"
+             " COALESCE(avoided,0) AS read, claude_cost AS cost,"
              f" COALESCE(finished, created) AS at FROM jobs WHERE {where}) j"
              " LEFT JOIN sessions s ON s.id=j.session_id GROUP BY j.session_id ORDER BY last DESC")
         return self._all(q, args)

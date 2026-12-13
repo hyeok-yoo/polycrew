@@ -133,6 +133,9 @@ class StoreTest(unittest.TestCase):
         self.assertEqual((row["net_total"], row["errors"], row["rated"]), (8800, 1, 4))
         by = {r["session_id"]: r for r in st.savings_by_session()}
         self.assertEqual((by[s["id"]]["net_total"], by[s["id"]]["claude_session"]), (8800, "c"))
+        # Measured amounts the dashboard leads with: what the peer read and what Claude spent, over every job.
+        self.assertEqual((row["read_total"], row["cost_total"]), (10000 + 5000 + 8000 + 50000, 4700))
+        self.assertEqual((by[s["id"]]["read_total"], by[s["id"]]["cost_total"]), (73000, 4700))
         self.assertEqual(st.scorecard(since=time.time() + 60), [])
         self.assertEqual(st.savings_by_session(until=1), [])
 

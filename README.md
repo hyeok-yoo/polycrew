@@ -1,30 +1,30 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Polycrew: run Claude Code, Antigravity and OpenCode as one team, on the subscriptions you already have" width="100%">
+  <img src="docs/banner.png" alt="Running out of AI usage? Hand the long reading and checking to another AI, on the subscriptions you already have. A real job: Gemini read 265k tokens of Claude's changes and found 14 real bugs while Claude used 5k tokens." width="100%">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
 
-<h3 align="center">Run Claude Code, Antigravity and OpenCode as one team, on the subscriptions you already have.</h3>
+<h3 align="center">One AI doing everything runs out of usage fast.<br>Hand the long reading and checking to another AI, on the subscriptions you already have.</h3>
+
+#### What it does
+
+- Say "have Gemini read the logs folder and tell me why last night's run failed." Gemini reads it all on its own usage and hands back only the answer. Claude's usage covers little more than reading that answer.
+- When code changes, an AI from another company checks it once more. It catches what the same AI would miss on a second look.
+- Works whether Claude or Gemini (Antigravity) is your main AI. Your main one hands work to the other.
+
+If Claude Code and Antigravity are already installed, there are no API keys and no extra fees. [How to install](#quick-start)
 
 <p align="center">
-They share instructions and memory, hand work to each other, and switch to new models on their own.<br>
-Polycrew is an MCP server. Whichever agent you lead with can get second opinions from other model families<br>
-and hand off big reads and chores, with no API keys. It also records whether each hand-off actually saved tokens.
+  <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4c4c4c?style=for-the-badge" alt="Windows, macOS, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20NC%201.0-2ea44f?style=for-the-badge" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="https://glama.ai/mcp/servers/hyeok-yoo/polycrew"><img src="https://glama.ai/mcp/servers/hyeok-yoo/polycrew/badges/score.svg" alt="Polycrew on Glama" height="28"></a>
+  <a href="https://github.com/hyeok-yoo/polycrew/stargazers"><img src="https://img.shields.io/github/stars/hyeok-yoo/polycrew?style=for-the-badge&color=f5c518" alt="Stars"></a>
+  <a href="https://github.com/sponsors/hyeok-yoo"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4c4c4c?style=for-the-badge" alt="Windows, macOS, Linux">
-  <img src="https://img.shields.io/badge/MCP-server-111111?style=for-the-badge" alt="MCP server">
-  <img src="https://img.shields.io/badge/Claude%20Code-lead%20or%20peer-D97757?style=for-the-badge" alt="Claude Code: lead or peer">
-  <img src="https://img.shields.io/badge/Antigravity-lead%20or%20peer-4285F4?style=for-the-badge" alt="Antigravity: lead or peer">
-  <img src="https://img.shields.io/badge/OpenCode-peer-128a6b?style=for-the-badge" alt="OpenCode: peer">
-  <br>
-  <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20NC%201.0-2ea44f?style=for-the-badge" alt="License: PolyForm Noncommercial 1.0.0"></a>
-  <a href="https://glama.ai/mcp/servers/hyeok-yoo/polycrew"><img src="https://glama.ai/mcp/servers/hyeok-yoo/polycrew/badges/score.svg" alt="Polycrew MCP server on Glama" height="28"></a>
-  <a href="https://github.com/hyeok-yoo/polycrew/stargazers"><img src="https://img.shields.io/github/stars/hyeok-yoo/polycrew?style=for-the-badge&color=f5c518" alt="Stars"></a>
-  <a href="https://github.com/sponsors/hyeok-yoo"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <img src="docs/demo/demo.gif" alt="Dashboard demo (sample data): another AI working live, who read and spent how much, switching to a new model" width="100%">
 </p>
 
 <p align="center">
@@ -35,10 +35,6 @@ and hand off big reads and chores, with no API keys. It also records whether eac
   <a href="#how-it-works">How it works</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="#support">Support</a>
-</p>
-
-<p align="center">
-  <img src="docs/demo/demo.gif" alt="Dashboard: live peer activity, delegation savings, and Claude re-routing to a new model (sample data)" width="100%">
 </p>
 
 ## Why
@@ -58,12 +54,14 @@ Wiring them in was easy. Two problems remained.
 |---|---|---|
 | New model ships | Edit config by hand | Detected for free, Claude re-routes and tells you |
 | Reviewing Claude's own work | Claude checks itself | A different model family reviews the plan or diff; Claude verifies each point |
-| Did the hand-off pay off? | Unknown | Tokens saved vs. spent per job, rated `ok` / `fixed` / `redo` |
+| Did the hand-off pay off? | Unknown | Per job, how much the other AI read and how much Claude used, rated `ok` / `fixed` / `redo` |
 | Peer quota running low | Find out when it errors | Refused before sending, with the reason |
 | Long job | Killed by a fixed timeout | Stopped only after a stretch with no activity |
 | What is the peer doing? | Wait and hope | Thoughts, files, commands and plan, live |
 
-From my own use so far: 16 delegations. 15 were rated: 12 used as-is, 3 needed fixes, none redone. The 8 Gemini reviews each read about 129k tokens of files so Claude didn't have to, at about 4.5k tokens of Claude's effort each. In one of those reviews, Gemini found 14 real defects in a diff Claude had written, including stale closures and async init races, and nearly all of them were adopted. It also gets things wrong: one review flagged a decoding bug that wasn't there, and another missed a variant of an issue. That's why Claude verifies every point and rates the result instead of applying it blindly. All of these are Polycrew's own records from one person's use, not a benchmark.
+From my own log (since Nov 24, 2026, not counting 6 setup tests): 35 hand-offs. Of the 22 Claude rated, 14 were used as-is, 6 needed fixes and 2 were redone (both hit the 10-minute timeout). The 12 Gemini code reviews read about 112k tokens each on average, while Claude used about 4.4k tokens each. In one of those reviews, Gemini found 14 real defects in a diff Claude had written, including stale closures and async init races, and nearly all of them were adopted. It also gets things wrong: one review flagged a decoding bug that wasn't there, and another missed a variant of an issue. That's why Claude verifies every point and rates the result instead of applying it blindly.
+
+How these are counted: what the other AI read is the growth of its conversation's context, minus the request and the reply. Claude's usage is the request it wrote (weighted 5x, as output) plus the reply it read back, estimated from text length. The dashboard also shows an "estimated net saving", but that assumes Claude would otherwise have read all of it itself, so it runs high, and I don't lead with it. It is one person's log, not a benchmark.
 
 ## Features
 
@@ -72,9 +70,9 @@ From my own use so far: 16 delegations. 15 were rated: 12 used as-is, 3 needed f
 - **Lead with Claude Code or with Antigravity.** Each gets the other as a peer: Antigravity can ask Claude Code for a review or a careful fix (run headless on your Claude plan), and Claude Code can ask Gemini. OpenCode's free models take chores for either. An agent is never offered itself as a peer.
 - **Second opinions from another model family.** Claude sends its plan or diff to Gemini (or another peer) for an independent review, checks each finding against the code, and keeps what holds up. The ratings show over time where the second opinion is worth asking for.
 - **Model tracking and self re-routing.** A collector diffs `agy models`, `opencode models` and public scores about every 20 hours, without spending model tokens. At the next session start, Claude reviews the change and moves `light` / `std` / `deep` to a better model with `crew_config`. You choose `auto`, `ask` or `off`.
-- **Delegation accounting.** Each job records the tokens it avoided against the tokens it cost. Claude rates the result, and task types that lose are flagged so Claude stops delegating them.
+- **Hand-off log.** Each job records how much the other AI read against how much Claude used. Claude rates the result, and task types that lose are flagged so Claude stops delegating them.
 - **Quota gates.** Delegation is refused below your thresholds for Antigravity's 5-hour and weekly pools, or past an optional daily cap (off by default). It stops automatically on account-suspension errors.
-- **Live view.** A local dashboard shows each job's thoughts, tool calls, files, commands, plan and reply as they stream in, plus quotas and savings. It's in English and Korean.
+- **Live view.** A local dashboard shows each job's thoughts, tool calls, files, commands, plan and reply as they stream in, plus quotas and token counts. It's in English and Korean.
 - **Persistent peer conversations.** The same `label` continues the same conversation, so follow-ups don't resend context.
 - **Scoped edit jobs.** `edit=true` needs a `scope` inside the working folder. Those paths are locked against the lead's own edits until the job ends.
 - **Settings for people and for AI.** Every tunable is one documented, validated key. Ask Claude, use the dashboard, or use the CLI.
@@ -120,7 +118,7 @@ Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit a 
 
 > Have Gemini read logs/ and tell me why the nightly job failed.
 
-Claude calls `crew_ask(peer="gemini", category="read", ...)`. Gemini reads the files on its own quota and Claude gets the findings. The job's estimated saving shows in the dashboard. Claude rates the answer afterwards.
+Claude calls `crew_ask(peer="gemini", category="read", ...)`. Gemini reads the files on its own quota and Claude gets the findings. The dashboard shows how much Gemini read and how much Claude used. Claude rates the answer afterwards.
 
 **Set a rule in plain words.**
 
@@ -172,7 +170,7 @@ flowchart LR
 | `crew_ask` | Send a task to `gemini`, `claude`, `opencode` or `agy-claude` at a level |
 | `crew_wait` | Get a job's result |
 | `crew_rate` | Record how the result held up (feeds routing) |
-| `crew_status` | Jobs, quotas, scorecard, savings |
+| `crew_status` | Jobs, quotas, scorecard, token counts |
 | `crew_registry` | Detected model changes plus what's needed to decide |
 | `crew_config` | Read or change settings |
 | `crew_sync` | Shared-instruction status, sync, or pick a side after a conflict |
@@ -217,5 +215,5 @@ If Polycrew saves you quota, a star helps other people find it.
 
 <p align="center">
 Made by <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Not affiliated with or endorsed by Google, Anthropic, OpenCode or Artificial Analysis.<br>
-Model scores come from the <a href="https://artificialanalysis.ai">Artificial Analysis</a> API with your own free key. The demo and banner use sample data.
+Model scores come from the <a href="https://artificialanalysis.ai">Artificial Analysis</a> API with your own free key. The demo uses sample data; the chat in the banner is one real job from the log.
 </p>
