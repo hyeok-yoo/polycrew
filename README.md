@@ -73,7 +73,7 @@ From my own use so far: 16 delegations. 15 were rated: 12 used as-is, 3 needed f
 - **Second opinions from another model family.** Claude sends its plan or diff to Gemini (or another peer) for an independent review, checks each finding against the code, and keeps what holds up. The ratings show over time where the second opinion is worth asking for.
 - **Model tracking and self re-routing.** A collector diffs `agy models`, `opencode models` and public scores about every 20 hours, without spending model tokens. At the next session start, Claude reviews the change and moves `light` / `std` / `deep` to a better model with `crew_config`. You choose `auto`, `ask` or `off`.
 - **Delegation accounting.** Each job records the tokens it avoided against the tokens it cost. Claude rates the result, and task types that lose are flagged so Claude stops delegating them.
-- **Quota gates.** Delegation is refused below your thresholds for Antigravity's 5-hour and weekly pools, or past a daily cap. It stops automatically on account-suspension errors.
+- **Quota gates.** Delegation is refused below your thresholds for Antigravity's 5-hour and weekly pools, or past an optional daily cap (off by default). It stops automatically on account-suspension errors.
 - **Live view.** A local dashboard shows each job's thoughts, tool calls, files, commands, plan and reply as they stream in, plus quotas and savings. It's in English and Korean.
 - **Persistent peer conversations.** The same `label` continues the same conversation, so follow-ups don't resend context.
 - **Scoped edit jobs.** `edit=true` needs a `scope` inside the working folder. Those paths are locked against the lead's own edits until the job ends.

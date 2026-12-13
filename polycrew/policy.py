@@ -81,8 +81,8 @@ DEFAULT_POLICY: dict[str, Any] = {
         "max_job_min": 120,         # hard cap per job; 0 = none
         "session_idle_hours": 12,
     },
-    "antigravity": {            # keep traffic on the personal Antigravity login low
-        "max_jobs_per_day": 8,
+    "antigravity": {            # the Dec 2026 terms allow subagent/ACP use; quota reads stay sparse
+        "max_jobs_per_day": 0,      # 0 = no daily cap
         "quota_max_age_hours": 6,   # read only right before a delegation, never on a timer
         "claude_quota_max_age_hours": 1,
         "models_max_age_days": 7,

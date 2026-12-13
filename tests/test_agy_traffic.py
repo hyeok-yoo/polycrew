@@ -87,12 +87,21 @@ class TrafficTest(unittest.TestCase):
 
     def test_daily_cap_covers_both_agy_peers_but_not_opencode(self):
         s = self.e.store.create_session("gemini", "c", "x", self.cwd, "m")
-        for n in range(policy.DEFAULT_POLICY["antigravity"]["max_jobs_per_day"]):
+        pol = policy.load_policy()
+        pol["antigravity"]["max_jobs_per_day"] = 4
+        for n in range(4):
             self.e.store.create_job(s["id"], "gemini" if n % 2 else "agy-claude", "ro", "std", "m", "p", "read")
         for peer in ("gemini", "agy-claude"):
             with self.assertRaisesRegex(PolycrewError, "used today"):
-                self.e._gate(peer, policy.load_policy())
-        self.e._gate("opencode", policy.load_policy())
+                self.e._gate(peer, pol)
+        self.e._gate("opencode", pol)
+
+    def test_no_daily_cap_by_default(self):
+        self.assertEqual(policy.DEFAULT_POLICY["antigravity"]["max_jobs_per_day"], 0)
+        s = self.e.store.create_session("gemini", "c", "x", self.cwd, "m")
+        for n in range(30):
+            self.e.store.create_job(s["id"], "gemini", "ro", "std", "m", "p", "read")
+        self.e._gate("gemini", policy.load_policy())
 
     def test_one_agy_turn_at_a_time(self):
         ids = [self.ask(f"l{n}") for n in range(4)]

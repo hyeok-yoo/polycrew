@@ -229,7 +229,7 @@ class Engine:
             return
         self._check_suspended()
         use = self.agy_usage(pol)
-        if use["today"] >= use["max"]:
+        if use["max"] > 0 and use["today"] >= use["max"]:
             raise PolycrewError(f"{peer} refused: {use['today']}/{use['max']} Antigravity jobs used today. "
                              "Do it yourself or use opencode.")
         hours = float(pol["antigravity"]["claude_quota_max_age_hours" if peer == "agy-claude" else "quota_max_age_hours"])
