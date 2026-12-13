@@ -75,7 +75,7 @@ AI를 여럿 쓰다 보면 같은 규칙을 `CLAUDE.md`, Antigravity 규칙, Cod
   - Claude Code: `~/.claude/CLAUDE.md` 맨 위에 `@~/.agents/AGENTS.md` 한 줄. 나머지는 Claude에게만 줄 내용으로 그대로 둡니다. Claude Code 2.1.277부터는 프로젝트 폴더의 AGENTS.md를 바로 읽지만, 그 폴더에 CLAUDE.md가 없을 때만 읽습니다. 모든 프로젝트에 쓰이는 사용자 지침은 여전히 `~/.claude/CLAUDE.md` 하나여서 이 한 줄로 연결합니다. 이 파일이 없으면 새로 만들지 먼저 물어봅니다. 프로젝트에 CLAUDE.md와 AGENTS.md가 둘 다 있으면 Claude는 CLAUDE.md만 읽기 때문에, 세션을 시작할 때 그 사실을 알려 줍니다.
   - Antigravity: 규칙 폴더에 공용 파일로 가는 링크. `GEMINI.md`는 Antigravity에게만 줄 내용으로 그대로 둡니다.
   - Codex: `~/.codex/AGENTS.md`가 공용 파일로 가는 링크.
-  - OpenCode: `~/.config/opencode/AGENTS.md`. 무료 모델은 받은 내용을 보관할 수 있어서 직접 고를 때만 연결합니다.
+  - OpenCode: `~/.config/opencode/AGENTS.md`. 무료 모델은 받은 내용을 보관할 수 있어서 직접 고를 때만 연결합니다. 이 파일이 없으면 OpenCode는 `~/.claude/CLAUDE.md`를 대신 읽는데, 거기 있는 `@` 줄은 글자 그대로 읽어서 공용 규칙은 받지 못합니다. (Polycrew가 OpenCode에게 일을 넘길 때는 이 대신 읽기를 꺼 둡니다.)
 
   이미 연결해 둔 구조(위의 `@` 줄이나 공용 파일로 가는 링크)는 알아보고 그대로 둡니다. 자기 지침이 따로 있는 파일은 직접 바꾸라고 하기 전에는 건드리지 않습니다. Windows에서 링크를 만들 수 없으면(개발자 모드가 꺼져 있을 때) 복사본을 두고, 한쪽을 고치면 다른 쪽에 옮깁니다. 두 쪽을 동시에 다르게 고치면 덮어쓰지 않고 알려 줍니다.
 - **기억 폴더 하나.** 사용자와 프로젝트에 관한 메모를 한 폴더에 두고, 모든 AI가 `crew_memory`로 읽고 씁니다. 두 AI가 서로의 수정을 덮어쓰지 않게 확인합니다. 이미 쓰는 메모 폴더를 지정해도 됩니다(`sharing.memory_dir`). 세션을 시작하면 같은 프로젝트에서 다른 AI와 최근에 나눈 대화 목록도 보이고, `crew_history`로 그 대화를 읽을 수 있습니다. 모두 직접 켜기 전에는 꺼져 있습니다.
