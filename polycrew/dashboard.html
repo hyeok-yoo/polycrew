@@ -375,8 +375,13 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
 .hall { margin-top: 12px; }
 .hnone { font-size: 15px; line-height: 24px; color: var(--ink-2); }
 .hnum { font-family: var(--figure); font-size: 56px; line-height: 60px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.mplot { position: relative; height: 10px; margin-top: 12px; border-radius: 5px; background: var(--track); }
-.mplot > i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--c); }
+.hnum small { margin-left: 8px; font-size: 24px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+.mcap { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.mstack { display: flex; gap: 2px; height: 10px; margin-top: 16px; border-radius: 5px; overflow: hidden; background: var(--track); }
+.mstack > i { background: var(--c); }
+.mleg { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 20px; color: var(--ink-2); }
+.mleg li { display: flex; align-items: center; gap: 6px; } .mleg .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.mleg b { font-weight: 500; color: var(--ink); }
 .mcost { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
 .mcost b { font-family: var(--figure); font-size: 20px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mfoot { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
@@ -424,7 +429,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   <main class="hmain">
     <section class="hstate" id="hState" aria-live="polite"><span id="hRoute"></span><h1 id="hTitle">확인하는 중이에요</h1><p class="hsub" id="hSub"></p><div class="htodo" id="hTodo"></div><ul class="agents" id="hAgents"></ul></section>
     <section class="hsec" id="hJobsSec"><h2>오늘 다른 AI에게 넘긴 일</h2><div id="hJobs"></div></section>
-    <section class="hsec" id="hMeasSec"><h2 id="hMeasT">오늘 다른 AI가 대신 읽은 양</h2><div id="hMeas"></div></section>
+    <section class="hsec" id="hMeasSec"><h2 id="hMeasT">오늘 맡긴 일의 결과</h2><div id="hMeas"></div></section>
     <section class="hsec" id="hSaySec"><h2>이렇게 말해 보세요</h2><div class="say" id="hSay"></div><p class="hsay">Claude Code, Antigravity, Codex 대화창에 이렇게 쓰면 알아서 넘겨요</p></section>
     <div class="hmore"><button class="btn big" id="hDetail2" type="button">대화, 사용 한도, 기록 자세히 보기</button></div>
   </main>
@@ -473,7 +478,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     <section class="sec"><h2>사용 한도<button class="btn icon quiet" id="btnQuota" type="button" aria-label="한도 새로고침" data-tip="한도 새로고침"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></h2><div class="limits" id="limits"></div></section>
     <section class="sec"><h2>실행 중</h2><div id="running"></div></section>
     <section class="sec" id="lockSec" hidden><h2>편집 잠금</h2><div id="locks"></div></section>
-    <section class="sec" id="scoreSec"><h2>토큰 실측</h2>
+    <section class="sec" id="scoreSec"><h2>토큰 추정</h2>
       <div class="seg p5" role="group" aria-label="기간">
         <button type="button" data-period="1">오늘</button><button type="button" data-period="7">7일</button><button type="button" data-period="30">30일</button><button type="button" data-period="all">전체</button><button type="button" data-period="custom">지정</button>
       </div>
@@ -542,7 +547,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "에이전트 상황판": "Polycrew", "연결 중": "Connecting", "한도 새로고침": "Refresh limits", "설정": "Settings", "작업 현황": "Overview",
     "언어 전환": "Switch language", "대화방": "Rooms", "묶는 기준": "Group by", "프로젝트": "Project", "Claude 세션": "Claude session",
     "대화방 검색": "Search rooms", "검색": "Search", "대화 내용": "Conversation", "작업 과정": "Activity", "끼어들 내용": "Message",
-    "보내기": "Send", "실행 중": "Running", "편집 잠금": "Edit locks", "토큰 실측": "Measured tokens", "기간": "Period", "오늘": "Today",
+    "보내기": "Send", "실행 중": "Running", "편집 잠금": "Edit locks", "토큰 추정": "Token estimates", "기간": "Period", "오늘": "Today",
     "7일": "7d", "30일": "30d", "전체": "All", "지정": "Custom", "시작일": "Start date", "종료일": "End date", "최근 작업": "Recent jobs",
     "모델 변경": "Model changes", "검토 완료": "Mark reviewed", "지금 확인": "Check now", "화면": "Views", "대화": "Conversations", "현황": "Overview",
     "닫기": "Close", "취소": "Cancel",
@@ -568,13 +573,13 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "폴더 없음": "No folder", "제목 없는 세션 {0}": "Untitled session {0}", "Claude 밖에서 시작(Antigravity·CLI)": "Started outside Claude Code (Antigravity or CLI)",
     "작업 중": "Working", "{0}개 작업 중": "{0} running", "찾는 대화방이 없습니다": "No matching rooms", "아직 맡긴 일이 없습니다": "Nothing delegated yet",
     "닫힌 방 숨기기 {0}": "Hide closed {0}", "닫힌 방 보기 {0}": "Show closed {0}",
-    "{0}턴": "{0} {0?turn|turns}", "컨텍스트 {0} 토큰": "{0} tokens of context", "피어가 읽음 {0}, Claude {1}": "Peer read {0}, Claude {1}", "미평가": "Unrated",
+    "{0}턴": "{0} {0?turn|turns}", "컨텍스트 {0} 토큰": "{0} tokens of context", "읽어 들임 {0}, Claude 쪽 {1} (추정)": "Read in {0}, Claude side {1} (estimates)", "미평가": "Unrated",
     "지휘 Claude": "Lead Claude", "지휘 Antigravity": "Lead Antigravity", "Slack에서 시작": "Started from Slack", "기록 삭제": "Delete history", "대화방 닫기": "Close room",
     "대화방을 닫을까요": "Close this room?", "목록에서 숨깁니다. 기록은 남고 닫힌 방 보기에서 다시 볼 수 있습니다.": "It will be hidden from the list. History is kept and viewable under Show closed.",
     "닫지 못했습니다: {0}": "Couldn't close: {0}", "기록을 완전히 삭제할까요": "Delete history permanently?",
     "되돌릴 수 없습니다. 토큰 기록은 남고, Antigravity 쪽 사본은 지워지지 않습니다.": "This can't be undone. Token figures are kept. The copy on the Antigravity side isn't deleted.",
     "삭제": "Delete", "삭제하지 못했습니다: {0}": "Couldn't delete: {0}",
-    "{0} 토큰": "{0} tokens", "도구 {0}회": "{0} tool {0?call|calls}", "평가 {0}": "Rated {0}", "대신 읽음 {0}, Claude {1}": "Read for Claude {0}, Claude {1}",
+    "{0} 토큰": "{0} tokens", "도구 {0}회": "{0} tool {0?call|calls}", "평가 {0}": "Rated {0}",
     "나": "You", "시스템": "System", "전체 보기 {0}자": "Show all, {0} chars",
     "Claude가 다른 에이전트에게 일을 맡기면 여기에 대화가 쌓입니다": "Conversations appear here when Claude delegates work to another agent.",
     "{0} 작업 중": "{0} working", "불러오는 중": "Loading", "작업이 끝나면 보낼 수 있습니다": "You can send once the job finishes",
@@ -583,10 +588,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "해제": "Release", "해제하지 못했습니다: {0}": "Couldn't release: {0}", "{0}가 편집 중": "{0} is editing",
     "추정 순절약 {0}, 평가한 작업만": "Est. net saved {0}, rated jobs only", "없음": "none",
     "전체 기간": "All time", "처음": "start", "최근 {0}일": "Last {0}d", "끝난 작업이 쌓이면 표시됩니다": "Shown once jobs have finished",
-    "끝난 작업이 없습니다, {0}": "No finished jobs ({0})", "다른 AI가 대신 읽은 양": "Read by other AIs for Claude", "그동안 Claude 사용량": "Claude's usage meanwhile",
+    "끝난 작업이 없습니다, {0}": "No finished jobs ({0})", "다른 AI가 읽어 들인 양": "Read in by the other AIs", "Claude 쪽 비용": "Claude-side cost",
     "{0}, 작업 {1}건": "{0}, {1} {1?job|jobs}", "평가 {0}건: 그대로 {1}, 고쳐서 {2}, 다시 {3}": "{0} rated: {1} as-is, {2} fixed, {3} redone", "{0} 읽음": "read {0}",
     "읽음 {0}, Claude {1}": "read {0}, Claude {1}", "평균 읽음 {0}, 평균 Claude {1}": "Avg. read {0}, avg. Claude {1}",
-    "피어가 읽은 양은 피어의 컨텍스트 증가에서 지시와 답변을 뺀 값입니다. Claude가 쓴 양은 지시(출력이라 5배)와 답변을 더한 값입니다. 추정 순절약은 Claude가 그만큼을 직접 읽었으리라는 가정이라 크게 나올 수 있습니다.": "Peer read is the growth of the peer's context minus the prompt and the reply. Claude spent is the prompt (weighted 5x as output) plus the reply. Est. net saved assumes Claude would have read all of it itself, so it can run high.",
+    "둘 다 추정입니다. 읽어 들인 양은 다른 AI가 알려 준 대화 크기가 늘어난 만큼에서 지시와 답변을 뺀 값이고, 새 대화의 시작 크기와 지시·답변 크기는 추정입니다. Claude 쪽 비용은 주고받은 글자 수로 셈하고, Claude가 쓴 지시는 출력 요금에 맞춰 5배로 칩니다. Claude가 그만큼을 직접 읽었을 거라는 뜻은 아니고, 추정 순절약은 그렇게 가정한 값이라 크게 나옵니다.": "Both are estimates. Read in is how much the other AI says its conversation grew, minus the prompt and the reply; the starting size of a new conversation and the prompt and reply sizes are estimated. Claude-side cost is counted from the characters sent and received, with what Claude wrote weighted 5x like output pricing. It does not mean Claude would have read all of it, and Est. net saved assumes exactly that, so it runs high.",
     "작업 {0}건, 평가 {1}건 중 통과 {2}건": "{0} {0?job|jobs}, {2} of {1} rated passed",
         "표로 보기": "View as table", "대상": "Target", "작업": "Jobs", "추정 순절약": "Est. net", "읽음": "Read", "Claude": "Claude",
     "변경": "Change", "새로 바뀐 모델이 없습니다": "No new model changes",
@@ -605,8 +610,8 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "설정을 불러오지 못했습니다: {0}": "Couldn't load settings: {0}",
     "한도를 새로 읽었습니다": "Limits refreshed", "한도를 읽지 못했습니다": "Couldn't read limits", "모델 목록을 확인했습니다": "Model list checked",
     "확인하지 못했습니다": "Couldn't check", "검토 완료로 표시했습니다": "Marked as reviewed", "처리하지 못했습니다": "Couldn't update",
-    "자세히": "Details", "확인하는 중이에요": "Checking", "오늘 다른 AI에게 넘긴 일": "Handed to the other AIs today", "오늘 다른 AI가 대신 읽은 양": "Read for you by the other AIs today",
-    "최근 7일 동안 다른 AI가 대신 읽은 양": "Read for you by the other AIs in the last 7 days", "이렇게 말해 보세요": "Try saying",
+    "자세히": "Details", "확인하는 중이에요": "Checking", "오늘 다른 AI에게 넘긴 일": "Handed to the other AIs today", 
+    "이렇게 말해 보세요": "Try saying",
     "Claude Code, Antigravity, Codex 대화창에 이렇게 쓰면 알아서 넘겨요": "Type it into Claude Code, Antigravity or Codex and the work gets handed over",
     "대화, 사용 한도, 기록 자세히 보기": "See conversations, usage limits and history", "홈": "Home", "뒤로": "Back", "다음": "Next",
     "아무것도 공유하지 않고 시작": "Start without sharing anything", "맞출 AI:": "Agents:", "메모 폴더": "Notes folder",
@@ -639,11 +644,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "Gemini 사용 한도가 거의 차서 지금은 다른 AI에게 넘겨요.": "Gemini's usage limit is nearly used up, so work goes to the other AIs for now.",
     "멈춤": "Paused", "한도 거의 참": "Limit nearly used", "오늘 넘긴 일 {0}건 모두 보기": "See all {0} from today",
     "오늘은 아직 없어요": "Nothing yet today",
-    "아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.": "Nothing yet. It shows up once work has been handed over.", "그동안 Claude가 쓴 양": "Used by Claude meanwhile",
-    "일 {0}건을 실제로 잰 값이에요. 세는 방법은 자세히 화면에 있어요.": "Measured on {0} {0?job|jobs}. How it's counted is under Details.",
+    "아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.": "Nothing yet. It shows up once work has been handed over.", 
         "한도와 기록": "Limits and records", "이 대화 닫기": "Close this conversation", "사용 한도": "Usage limits", "{0}가 {1}에게 맡긴 대화": "{0} handed this to {1}", "대화 정보": "About this conversation",
     "{0} 걸림": "took {0}", "자세한 숫자": "Numbers", "{0}에게 이어서 말하기": "Message {0}", "지금 하는 일": "Now", "시작하는 중": "Starting",
     "과정 보기": "Show steps", "생각하는 중": "Thinking", "답을 쓰는 중": "Writing the answer", "오류로 끝남": "Ended with an error",
+    "오늘 맡긴 일의 결과": "Results of today's jobs", "최근 7일 동안 맡긴 일의 결과": "Results of jobs in the last 7 days", "/ {0}건": "/ {0}",
+    "그대로 통과했어요": "passed as they were", "아직 평가한 일이 없어요": "None rated yet", "평가 전": "Not rated", "다른 AI가 일한 시간": "Time the other AIs worked",
+    "결과는 일을 맡긴 AI가 받아 보고 매긴 평가예요. 사용량을 얼마나 아꼈는지는 정확히 잴 수 없어서, 추정치는 '한도와 기록'에만 둡니다.": "Results are the ratings the handing-off AI gave after reading each answer. How much usage this saved can't be measured exactly, so the estimates stay under Limits and records.",
+    "추정치예요. Claude가 이만큼을 직접 읽었을 거라는 뜻은 아니에요.": "Estimates. This does not mean Claude would have read all of it.",
     "복사": "Copy", "문장 복사: {0}": "Copy: {0}", "복사했어요. 대화창에 붙여 넣으세요.": "Copied. Paste it into your chat.", "복사하지 못했습니다": "Couldn't copy"
   };
   // T("한국어 {0}", arg): {n} = argument, {n?one|many} = plural by argument n
@@ -899,7 +907,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     if (!s) return;
     var nt = S.net[s.id];
     var info = [roomLead(s) + " → " + peerName(s.peer), s.model, num(s.turns) ? T("{0}턴", s.turns) : "", num(s.context_tokens) ? T("컨텍스트 {0} 토큰", ko(s.context_tokens)) : "",
-      nt && nt.cost ? T("피어가 읽음 {0}, Claude {1}", tok(nt.read), tok(nt.cost)) : "", s.claude_title, s.from_slack ? T("Slack에서 시작") : "", s.cwd].filter(Boolean).join("\n");
+      nt && nt.cost ? T("읽어 들임 {0}, Claude 쪽 {1} (추정)", tok(nt.read), tok(nt.cost)) : "", s.claude_title, s.from_slack ? T("Slack에서 시작") : "", s.cwd].filter(Boolean).join("\n");
     var shut = s.status === "closed";
     fill(box,
       h("div", { class: "tt" }, h("h2", { text: roomName(s) }),
@@ -983,7 +991,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     if (Array.isArray(meta.tools) && meta.tools.length) a.push(T("도구 {0}회", meta.tools.length));
     if (j && num(j.started) && num(j.finished)) a.push(dur(j.finished - j.started));
     if (j && j.outcome) a.push(T("평가 {0}", OUTCOME[j.outcome] || j.outcome));
-    if (j && num(j.avoided) != null && num(j.claude_cost) != null) a.push(T("대신 읽음 {0}, Claude {1}", tok(j.avoided), tok(j.claude_cost)));
+    if (j && num(j.avoided) != null && num(j.claude_cost) != null) a.push(T("읽어 들임 {0}, Claude 쪽 {1} (추정)", tok(j.avoided), tok(j.claude_cost)));
     return a;
   }
   // The lead's own messages: Claude Code by default, Antigravity when it called polycrew (meta.lead).
@@ -1105,7 +1113,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
 
   function netEl(g, tag) {
     if (!g.cost) return null;
-    var tip = T("피어가 읽음 {0}, Claude {1}", tok(g.read), tok(g.cost)) + "\n" + T("추정 순절약 {0}, 평가한 작업만", g.rated ? signed(g.net) : T("없음"));
+    var tip = T("읽어 들임 {0}, Claude 쪽 {1} (추정)", tok(g.read), tok(g.cost)) + "\n" + T("추정 순절약 {0}, 평가한 작업만", g.rated ? signed(g.net) : T("없음"));
     return h(tag, { class: "net num", "data-tip": tip, text: T("{0} 읽음", tok(g.read)) });
   }
   function day(v, end) { if (!v) return null; var d = new Date(v + "T00:00:00"); if (isNaN(d)) return null; if (end) d.setDate(d.getDate() + 1); return d.getTime() / 1000; }
@@ -1155,10 +1163,11 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       return h("div", { class: "r" + (me ? " me" : "") }, h("span", { class: "l", text: label }), h("span", { class: "v num" }, tok(v), h("small", { text: T("토큰") })),
         h("div", { class: "plot" }, h("i", { style: w })));
     };
-    var how = T("피어가 읽은 양은 피어의 컨텍스트 증가에서 지시와 답변을 뺀 값입니다. Claude가 쓴 양은 지시(출력이라 5배)와 답변을 더한 값입니다. 추정 순절약은 Claude가 그만큼을 직접 읽었으리라는 가정이라 크게 나올 수 있습니다.");
+    var how = T("둘 다 추정입니다. 읽어 들인 양은 다른 AI가 알려 준 대화 크기가 늘어난 만큼에서 지시와 답변을 뺀 값이고, 새 대화의 시작 크기와 지시·답변 크기는 추정입니다. Claude 쪽 비용은 주고받은 글자 수로 셈하고, Claude가 쓴 지시는 출력 요금에 맞춰 5배로 칩니다. Claude가 그만큼을 직접 읽었을 거라는 뜻은 아니고, 추정 순절약은 그렇게 가정한 값이라 크게 나옵니다.");
     fill($("score"),
-      h("div", { class: "cmp", role: "img", "data-tip": how, "aria-label": T("다른 AI가 대신 읽은 양") + " " + tok(read) + ", " + T("그동안 Claude 사용량") + " " + tok(cost) },
-        row(T("다른 AI가 대신 읽은 양"), read, pct(read, Math.max(read, cost))), row(T("그동안 Claude 사용량"), cost, pct(cost, Math.max(read, cost)), true)),
+      h("div", { class: "cmp", role: "img", "data-tip": how, "aria-label": T("다른 AI가 읽어 들인 양") + " " + tok(read) + ", " + T("Claude 쪽 비용") + " " + tok(cost) },
+        row(T("다른 AI가 읽어 들인 양"), read, pct(read, Math.max(read, cost))), row(T("Claude 쪽 비용"), cost, pct(cost, Math.max(read, cost)), true)),
+      h("p", { class: "figsub", text: T("추정치예요. Claude가 이만큼을 직접 읽었을 거라는 뜻은 아니에요.") }),
       h("p", { class: "figsub", text: T("{0}, 작업 {1}건", periodLabel(), jobs) + (rated ? ". " + T("평가 {0}건: 그대로 {1}, 고쳐서 {2}, 다시 {3}", rated, sum("ok"), sum("fixed"), rated - sum("ok") - sum("fixed")) : "") }),
       h("div", { class: "bars" }, rows.map(function (r) {
         var lines = [name(r) + ", " + (r.model || ""), T("작업 {0}건, 평가 {1}건 중 통과 {2}건", num(r.jobs) || 0, num(r.rated) || 0, num(r.ok) || 0),
@@ -1559,9 +1568,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   }
   function pollSetup() { return api("GET", "/api/setup").then(function (s) { H.setup = s || null; renderHome(); return s; }, function () { return null; }); }
   function totals(rows, week) {
-    var t = { week: week, read: 0, cost: 0, jobs: 0 };
+    var t = { week: week, read: 0, cost: 0, jobs: 0, rated: 0, ok: 0, fixed: 0 };
     (Array.isArray(rows) ? rows : []).forEach(function (r) {
       var j = num(r.jobs) || 0; t.jobs += j;
+      t.rated += num(r.rated) || 0; t.ok += num(r.ok) || 0; t.fixed += num(r.fixed) || 0;
       t.read += num(r.read_total) != null ? num(r.read_total) : (num(r.avg_avoided) || 0) * j;  // older daemons only send averages
       t.cost += num(r.cost_total) != null ? num(r.cost_total) : (num(r.avg_cost) || 0) * j;
     });
@@ -1652,14 +1662,21 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       today.length > 3 ? h("button", { class: "link hall", type: "button", text: T("오늘 넘긴 일 {0}건 모두 보기", today.length), onclick: function () { screen("detail"); } }) : null);
     else fill($("hJobs"), h("p", { class: "hnone", text: T("오늘은 아직 없어요") }));
 
-    $("hMeasT").textContent = m && m.jobs && m.week ? T("최근 7일 동안 다른 AI가 대신 읽은 양") : T("오늘 다른 AI가 대신 읽은 양");
-    var top = m ? Math.max(m.read, m.cost, 1) : 1, w = function (v) { return "width:max(" + Math.min(100, v / top * 100) + "%,4px)"; };
-    fill($("hMeas"), !m || !m.jobs ? h("p", { class: "hnone", text: T("아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.") }) : [
-      h("p", { class: "hnum", text: amt(m.read) }),
-      h("div", { class: "mplot", style: "--c:var(--fill)", "aria-hidden": "true" }, h("i", { style: w(m.read) })),
-      h("p", { class: "mcost" }, h("span", { text: T("그동안 Claude가 쓴 양") }), h("b", { text: amt(m.cost) })),
-      h("div", { class: "mplot", style: "--c:var(--claude)", "aria-hidden": "true" }, h("i", { style: w(m.cost) })),
-      h("p", { class: "mfoot", text: T("일 {0}건을 실제로 잰 값이에요. 세는 방법은 자세히 화면에 있어요.", m.jobs) })]);
+    $("hMeasT").textContent = m && m.jobs && m.week ? T("최근 7일 동안 맡긴 일의 결과") : T("오늘 맡긴 일의 결과");
+    if (!m || !m.jobs) fill($("hMeas"), h("p", { class: "hnone", text: T("아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.") }));
+    else {
+      var redo = Math.max(0, m.rated - m.ok - m.fixed), wait = Math.max(0, m.jobs - m.rated);
+      var parts = [[m.ok, T("통과"), "good"], [m.fixed, T("고쳐서 씀"), "warn"], [redo, T("다시 시킴"), "bad"], [wait, T("평가 전"), "track"]];
+      var spent = m.week ? 0 : today.reduce(function (a, j) { var t0 = num(j.started), t1 = num(j.finished); return a + (t0 && t1 && t1 > t0 ? t1 - t0 : 0); }, 0);
+      fill($("hMeas"),
+        h("p", { class: "hnum" }, String(m.ok), h("small", { text: T("/ {0}건", m.jobs) })),
+        h("p", { class: "mcap", text: m.rated ? T("그대로 통과했어요") : T("아직 평가한 일이 없어요") }),
+        h("div", { class: "mstack", role: "img", "aria-label": parts.map(function (p) { return p[1] + " " + p[0]; }).join(", ") },
+          parts.map(function (p) { return p[0] ? h("i", { style: "flex:" + p[0] + ";--c:var(--" + p[2] + ")" }) : null; })),
+        h("ul", { class: "mleg" }, parts.map(function (p) { return h("li", { style: "--c:var(--" + p[2] + ")" }, h("span", { class: "dot", "aria-hidden": "true" }), p[1] + " ", h("b", { class: "num", text: String(p[0]) })); })),
+        spent ? h("p", { class: "mcost" }, h("span", { text: T("다른 AI가 일한 시간") }), h("b", { text: dur(spent) })) : null,
+        h("p", { class: "mfoot", text: T("결과는 일을 맡긴 AI가 받아 보고 매긴 평가예요. 사용량을 얼마나 아꼈는지는 정확히 잴 수 없어서, 추정치는 '한도와 기록'에만 둡니다.") }));
+    }
 
     var pick = SAY.filter(function (x) { return helpers.indexOf(x[0]) >= 0; }).slice(0, 3);
     if (!pick.length) pick = SAY.slice(0, 2);
