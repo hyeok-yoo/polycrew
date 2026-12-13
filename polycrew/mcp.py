@@ -1,4 +1,4 @@
-"""MCP stdio server for the lead agent (Claude Code or Antigravity, set by `polycrew mcp --lead`). Thin daemon client."""
+"""MCP stdio server for the lead agent (Claude Code, Antigravity or Codex, set by `polycrew mcp --lead`). Thin daemon client."""
 
 from __future__ import annotations
 
@@ -48,8 +48,8 @@ LEAD = "claude"  # set by serve(): which agent this MCP server answers to
 def offered(pol: dict[str, Any], lead: str) -> list[str]:
     """Peers crew_ask may name: enabled in settings (an empty list means none, as in the engine), not the lead
     itself, and installed on this machine."""
-    enabled = (pol.get("peers") or {}).get("enabled", ["gemini", "agy-claude", "opencode", "claude"]) or []
-    return [p for p in ("gemini", "claude", "opencode", "agy-claude")
+    enabled = (pol.get("peers") or {}).get("enabled", ["gemini", "agy-claude", "opencode", "claude", "codex"]) or []
+    return [p for p in ("gemini", "claude", "codex", "opencode", "agy-claude")
             if p in enabled and p not in LEAD_OWN.get(lead, set()) and peer_installed(p)]
 
 
@@ -59,6 +59,8 @@ def peer_lines(pol: dict[str, Any], lead: str = "claude") -> str:
     deep_oc = ", ".join((oc.get("level_models") or {}).get("deep") or []) or "same chain"
     gates = pol.get("gates") or {}
     c = pol.get("claude") or {}
+    cx = pol.get("codex") or {}
+    cx_cap = int(cx.get("max_jobs_per_day") or 0)
     agy_claude = (f"EMERGENCY ONLY when your own Claude quota is nearly gone; polycrew refuses unless that pool has "
                   f">={gates.get('agy_claude_min_weekly_pct', 50)}% weekly left.") if lead == "claude" else (
         "a Claude-family second opinion on your own Antigravity quota (same pool as you); polycrew refuses below "
@@ -71,6 +73,11 @@ def peer_lines(pol: dict[str, Any], lead: str = "claude") -> str:
                    f"deep={c.get('deep')}; daily cap {c.get('max_jobs_per_day', 20)}): independent review from another "
                    "model family, careful code changes, hard debugging. File tools only (Read/Grep/Glob; Edit/Write "
                    "with edit=true).\n"),
+        "codex": (f"peer=codex (OpenAI Codex CLI on the user's ChatGPT plan; models light={cx.get('light')}, "
+                  f"std={cx.get('std')}, deep={cx.get('deep')} ('default' = Codex's own pick)"
+                  + (f"; daily cap {cx_cap}" if cx_cap else "") + "): independent review from the GPT family, "
+                  "code changes, debugging. Reads through simple shell commands; edits with apply_patch only inside "
+                  "scope (edit=true); runs in Codex's OS sandbox without network.\n"),
         "opencode": (f"peer=opencode (std/light fallback chain: {', '.join(oc.get('models') or []) or 'unconfigured'}; "
                      f"deep: {deep_oc}; free tiers may retain data): mechanical work with a clear spec - tests, "
                      "boilerplate, repetitive refactors, docs. Never secrets or NDA material.\n"),
@@ -104,7 +111,7 @@ def ask_tool() -> dict[str, Any] | None:
 
 TOOLS: list[dict[str, Any]] = [
     {"name": "crew_ask", "description": "", "inputSchema": {"type": "object", "properties": {
-        "peer": {"type": "string", "enum": ["gemini", "claude", "opencode", "agy-claude"]},
+        "peer": {"type": "string", "enum": ["gemini", "claude", "codex", "opencode", "agy-claude"]},
         "prompt": {"type": "string"},
         "cwd": {"type": "string", "description": "Absolute workspace path."},
         "label": {"type": "string", "description": "Conversation name, e.g. 'review-auth'. Default 'main'."},
@@ -165,7 +172,7 @@ TOOLS: list[dict[str, Any]] = [
          "action": {"type": "string", "enum": ["list", "read", "search", "write", "delete"], "default": "list"},
          "name": {"type": "string"}, "query": {"type": "string"}, "body": {"type": "string"},
          "description": {"type": "string", "description": "One line shown in the index."},
-         "agents": {"type": "array", "items": {"type": "string", "enum": ["claude", "antigravity", "opencode"]},
+         "agents": {"type": "array", "items": {"type": "string", "enum": ["claude", "antigravity", "codex", "opencode"]},
                     "description": "Limit who sees the note; omit for all."},
          "sha": {"type": "string"}}}},
     {"name": "crew_history", "description": (
@@ -281,7 +288,7 @@ def call_tool(name: str, a: dict[str, Any]) -> Any:
         oc = reg.get("opencode_models") or {}
         pol = load_policy()
         scores = reg.get("scores") or {}
-        current = {f"{p}.{lv}": (pol.get(p) or {}).get(lv) for p in ("gemini", "agy-claude", "claude")
+        current = {f"{p}.{lv}": (pol.get(p) or {}).get(lv) for p in ("gemini", "agy-claude", "claude", "codex")
                    for lv in ("light", "std", "deep")}
         current["opencode.models"] = pol["opencode"]["models"]
         return {"current_routing": current,

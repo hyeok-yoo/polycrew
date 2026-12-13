@@ -23,7 +23,7 @@ CALL_OVERHEAD = 400
 FIXED_REREAD = 0.5
 # Conservative first-turn context baselines (system prompt + tools). They only move DOWN, to the
 # smallest first-turn context ever observed, so early savings are under- rather than over-stated.
-DEFAULT_BASELINE = {"gemini": 20000, "agy-claude": 20000, "opencode": 18500, "claude": 14000}
+DEFAULT_BASELINE = {"gemini": 20000, "agy-claude": 20000, "opencode": 18500, "claude": 14000, "codex": 12000}
 
 
 def est_tokens(text: str) -> int:

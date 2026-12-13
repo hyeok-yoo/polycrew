@@ -35,9 +35,10 @@ MODEL = "Model id as listed by `agy models` (see crew_registry). "
 SCHEMA: list[dict[str, Any]] = [
     # -- which peers exist at all
     _s("peers.enabled", "list", "Peers crew_ask may use. Remove one to refuse all delegation to it. A peer that is "
-       "the calling agent itself (claude for Claude Code, gemini for Antigravity) is never offered to it.",
+       "the calling agent itself (claude for Claude Code, gemini for Antigravity, codex for Codex) is never offered to it.",
        "위임을 허용할 피어 목록. 빼면 그 피어로는 위임하지 않습니다. 지휘하는 에이전트 자신(Claude Code에는 claude, "
-       "Antigravity에는 gemini)은 목록에 있어도 쓰지 않습니다.", enum=["gemini", "agy-claude", "opencode", "claude"]),
+       "Antigravity에는 gemini, Codex에는 codex)은 목록에 있어도 쓰지 않습니다.",
+       enum=["gemini", "agy-claude", "opencode", "claude", "codex"]),
     _s("models.on_change", "enum",
        "What happens when new or changed models are detected. auto = the lead Claude reviews them at the next session "
        "start, re-routes levels to better models via crew_config and reports one line; ask = it only mentions the change "
@@ -73,6 +74,18 @@ SCHEMA: list[dict[str, Any]] = [
     _s("claude.effort.deep", "enum", "Effort for level=deep.", "deep 레벨 effort.", enum=["low", "medium", "high", "xhigh", "max"]),
     _s("claude.max_jobs_per_day", "int", "Daily cap on Claude Code peer jobs (they use your Claude plan).",
        "claude 피어 하루 최대 작업 수(Claude 요금제 한도를 씁니다).", lo=0, hi=500, unit="jobs"),
+    _s("codex.light", "str", "Codex model for level=light. 'default' = the model your Codex CLI picks by itself.",
+       "codex 피어 light 레벨 모델. default면 Codex CLI가 고르는 기본 모델.", pattern=MODEL_ID),
+    _s("codex.std", "str", "Codex model for level=std.", "codex 피어 std 레벨 모델.", pattern=MODEL_ID),
+    _s("codex.deep", "str", "Codex model for level=deep.", "codex 피어 deep 레벨 모델.", pattern=MODEL_ID),
+    _s("codex.effort.light", "enum", "Codex reasoning effort for level=light.", "codex light 레벨 추론 강도.",
+       enum=["low", "medium", "high", "xhigh"]),
+    _s("codex.effort.std", "enum", "Codex reasoning effort for level=std.", "codex std 레벨 추론 강도.",
+       enum=["low", "medium", "high", "xhigh"]),
+    _s("codex.effort.deep", "enum", "Codex reasoning effort for level=deep.", "codex deep 레벨 추론 강도.",
+       enum=["low", "medium", "high", "xhigh"]),
+    _s("codex.max_jobs_per_day", "int", "Daily cap on Codex peer jobs (they use your ChatGPT plan); 0 = no cap.",
+       "codex 피어 하루 최대 작업 수(ChatGPT 요금제 한도를 씁니다). 0이면 상한 없음.", lo=0, hi=500, unit="jobs"),
     # -- time limits
     _s("limits.idle_timeout_min", "float",
        "Cancel a job only when the peer shows NO activity (thought, tool call, text) for this long. Long busy jobs keep running.",
@@ -116,6 +129,11 @@ SCHEMA: list[dict[str, Any]] = [
     _s("security.opencode_edit_tests", "bool",
        "Let OpenCode edit jobs run test commands (pytest, npm test...). Tests execute code the peer may have just edited.",
        "OpenCode 편집 작업에서 테스트 명령 실행 허용. 테스트는 피어가 방금 고친 코드를 실행하므로 범위 밖에 영향을 줄 수 있습니다."),
+    _s("security.codex_windows_sandbox", "enum",
+       "Windows only: the sandbox Codex peers use when MXC (preferred automatically) is unavailable. 'unelevated' needs "
+       "no admin setup but isolates the network more weakly; 'elevated' needs Codex's one-time admin setup.",
+       "Windows 전용: MXC(자동 우선)를 못 쓸 때 codex 피어가 쓸 샌드박스. unelevated는 관리자 설정이 필요 없지만 "
+       "네트워크 격리가 약하고, elevated는 Codex의 1회 관리자 설정이 필요합니다.", enum=["unelevated", "elevated", "mxc"]),
     _s("security.protected_paths", "list",
        "Paths peers may never read or write (secrets, agent configs). {polycrew_home} = polycrew's data folder; ~ = your home.",
        "피어가 읽지도 쓰지도 못하는 경로(비밀값·에이전트 설정). {polycrew_home}=polycrew 데이터 폴더."),

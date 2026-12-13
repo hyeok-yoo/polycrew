@@ -10,9 +10,9 @@
 
 - Say "have Gemini read the logs folder and tell me why last night's run failed." Gemini reads it all on its own usage and hands back only the answer. Claude's usage covers little more than reading that answer.
 - When code changes, an AI from another company checks it once more. It catches what the same AI would miss on a second look.
-- Works whether Claude or Gemini (Antigravity) is your main AI. Your main one hands work to the other.
+- Works whether Claude, Gemini (Antigravity) or Codex is your main AI. Your main one hands work to the others.
 
-If Claude Code and Antigravity are already installed, there are no API keys and no extra fees. [How to install](#quick-start)
+If two of Claude Code, Antigravity and Codex are already installed, there are no API keys and no extra fees. [How to install](#quick-start)
 
 <p align="center">
   <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
@@ -67,7 +67,7 @@ How these are counted: what the other AI read is the growth of its conversation'
 
 - **One set of instructions for every agent.** Write your rules once. Polycrew keeps Claude Code's `CLAUDE.md`, Antigravity's rules and OpenCode's `AGENTS.md` in sync, and an edit made in any of them reaches the others. Agent-specific parts go in `<!-- only: claude -->` blocks. Two different edits at once are flagged, never overwritten. Off until you turn it on.
 - **Shared memory and history.** Notes about you and your projects live in one folder that every agent reads and writes through `crew_memory`, with edit checks so two agents can't overwrite each other. At session start each agent also sees what you recently did with the other one in the same project, and can read those conversations with `crew_history`. Both are off until you turn them on.
-- **Lead with Claude Code or with Antigravity.** Each gets the other as a peer: Antigravity can ask Claude Code for a review or a careful fix (run headless on your Claude plan), and Claude Code can ask Gemini. OpenCode's free models take chores for either. An agent is never offered itself as a peer.
+- **Lead with Claude Code, Antigravity or Codex.** Each gets the others as peers: Antigravity can ask Claude Code for a review or a careful fix (run headless on your Claude plan), Claude Code can ask Gemini, and either can ask OpenAI's Codex CLI (run headless on your ChatGPT plan). Codex can lead too and hand work to the rest. OpenCode's free models take chores for anyone. An agent is never offered itself as a peer.
 - **Second opinions from another model family.** Claude sends its plan or diff to Gemini (or another peer) for an independent review, checks each finding against the code, and keeps what holds up. The ratings show over time where the second opinion is worth asking for.
 - **Model tracking and self re-routing.** A collector diffs `agy models`, `opencode models` and public scores about every 20 hours, without spending model tokens. At the next session start, Claude reviews the change and moves `light` / `std` / `deep` to a better model with `crew_config`. You choose `auto`, `ask` or `off`.
 - **Hand-off log.** Each job records how much the other AI read against how much Claude used. Claude rates the result, and task types that lose are flagged so Claude stops delegating them.
@@ -84,7 +84,7 @@ How these are counted: what the other AI read is the growth of its conversation'
 
 ## Quick start
 
-You need Python 3.11+ and at least two of `claude`, `agy` and `opencode` on `PATH`. Antigravity with OpenCode's free models is enough. Nothing to pip-install.
+You need Python 3.11+ and at least two of `claude`, `agy`, `codex` and `opencode` on `PATH`. Antigravity with OpenCode's free models is enough. Nothing to pip-install.
 
 ```bash
 git clone https://github.com/hyeok-yoo/polycrew
@@ -109,6 +109,7 @@ Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit a 
 - **Undo:** `install` backs up every config file it touches and refuses to edit one it cannot parse. `install --remove` undoes it.
 - **Background start:** `autostart` starts the daemon at login (Windows Startup, macOS LaunchAgent, Linux XDG).
 - **Shortcut:** `shortcut` adds a dashboard launcher.
+- **Codex:** if `codex` is installed, `install` also adds Polycrew to `~/.codex/config.toml` so Codex can lead. Its tools are set to run without asking each time (`default_tools_approval_mode = "approve"`), because `codex exec` refuses tool calls that wait for approval; change it to `"prompt"` there if you'd rather be asked. Codex as a peer needs no setup beyond being signed in. New installs offer it; if you already have a `policy.json`, add it with `config set peers.enabled ...` or in the dashboard.
 - **Shared instructions:** `sync init --from claude` builds the shared file from your current `CLAUDE.md`, then `config set sharing.instructions true` turns syncing on. Each file is backed up before Polycrew first writes it. OpenCode is left out by default because free models may keep what they're sent.
 - **Shared memory and history:** `config set sharing.memory true` and `config set sharing.history true`. `sharing.memory_dir` can point at a notes folder you already keep.
 
@@ -147,6 +148,7 @@ Claude compares the new model's public score and family with the current routing
 flowchart LR
   C["Lead: Claude Code or Antigravity"] -->|"MCP tools"| D["Polycrew daemon, 127.0.0.1"]
   D -->|"claude -p, headless"| CP["Claude Code as a peer"]
+  D -->|"codex exec, headless"| CX["Codex CLI as a peer"]
   D -->|"ACP over stdio"| A["agy acp (Antigravity)"]
   D -->|"local HTTP"| O["opencode serve"]
   A -->|"thoughts, tools, text"| D
@@ -158,16 +160,17 @@ flowchart LR
   H["PreToolUse guard hook"] -.->|"checks every peer tool call"| A
 ```
 
-- **Peers run their official runtimes.** Antigravity runs through `agy acp` (Agent Client Protocol) and OpenCode through `opencode serve`. No credentials are extracted or reused.
+- **Peers run their official runtimes.** Antigravity runs through `agy acp` (Agent Client Protocol), Claude Code through `claude -p`, Codex through `codex exec` and OpenCode through `opencode serve`. No credentials are extracted or reused.
 - **Guard hook.** A `PreToolUse` hook checks every peer tool call. Read-only jobs may only read. Edit jobs may write only inside `scope`. Protected paths are refused either way.
 - **Edit jobs and commands.** In edit jobs, commands that Antigravity itself asks permission for are rejected by default (`security.agy_edit_commands = harness`). Only commands agy's own policy runs without asking go through.
+- **Codex runs in its own sandbox too.** Read jobs use Codex's `read-only` sandbox; edit jobs use `workspace-write`, which lets it write only in the working folder, with no network. Polycrew's guard runs as a Codex hook on top: the shell stays read-only even in edit jobs, file edits (`apply_patch`) must stay inside `scope`, and protected paths are refused. Your own Codex config, MCP servers, plugins, ChatGPT apps and web search are not loaded for these runs.
 - **Local storage.** Everything lives in `~/.polycrew`: SQLite, logs and `policy.json`. Secrets are stored owner-only and redacted from stored results.
 
 ### MCP tools
 
 | Tool | Purpose |
 |---|---|
-| `crew_ask` | Send a task to `gemini`, `claude`, `opencode` or `agy-claude` at a level |
+| `crew_ask` | Send a task to `gemini`, `claude`, `codex`, `opencode` or `agy-claude` at a level |
 | `crew_wait` | Get a job's result |
 | `crew_rate` | Record how the result held up (feeds routing) |
 | `crew_status` | Jobs, quotas, scorecard, token counts |
@@ -182,11 +185,17 @@ flowchart LR
 **Is this allowed by Antigravity's terms?**
 Yes, as of the terms revised in December 2026, which explicitly allow running the unmodified harness through ACP and calling it as a subagent. Polycrew doesn't use Antigravity credentials outside the official runtime, doesn't act as a raw model proxy, and doesn't share entitlements between users. Check the current terms yourself.
 
+**Is running Codex this way allowed?**
+OpenAI's Codex docs describe `codex exec` for scripts and note that it "reuses saved CLI authentication by default". They recommend API keys for automation such as CI but also cover signing in with ChatGPT for people who want their plan's limits. Polycrew runs the official, unmodified `codex` on your own machine and sign-in, for you alone. It never reads Codex's credentials (`~/.codex` is a protected path). Don't share one sign-in between people. Check the current terms yourself.
+
+**How safe is a Codex peer?**
+Codex's OS sandbox is the hard wall for writes: read jobs can't write at all, edit jobs can't write outside the working folder. The finer rules (only `scope`, no secrets) come from Polycrew's guard running as a Codex hook, and OpenAI itself calls hooks "a useful guardrail, not a complete enforcement boundary". The sandbox doesn't stop reading files elsewhere on disk; the guard refuses commands that name protected folders, but that is a text check. On Windows, Polycrew asks for Codex's MXC sandbox and falls back to `unelevated` (no admin setup, weaker network isolation); set `security.codex_windows_sandbox` to `elevated` if you've done Codex's admin setup. After every run Polycrew checks that the guard actually ran, and reports an error if Codex used tools without it.
+
 **Why not just use Claude Code's own subagents?**
 They spend your Claude quota. This sends the work to other quotas, and keeps a record of when that was worth it.
 
 **Does my code leave my machine?**
-Only through the peers you already use (Antigravity, OpenCode), under their own terms. Polycrew itself talks only to `127.0.0.1`. The optional Artificial Analysis score lookup sends no code, only an API request for public model scores. Shared instructions, memory and history reach only the agents you turn them on for; once an agent reads them, that agent's provider terms apply. An agent can't widen sharing by itself: `sharing.*` and `security.*` settings change only from the dashboard or the CLI.
+Only through the peers you already use (Antigravity, Claude Code, Codex, OpenCode), under their own terms. Polycrew itself talks only to `127.0.0.1`. The optional Artificial Analysis score lookup sends no code, only an API request for public model scores. Shared instructions, memory and history reach only the agents you turn them on for; once an agent reads them, that agent's provider terms apply. An agent can't widen sharing by itself: `sharing.*` and `security.*` settings change only from the dashboard or the CLI.
 
 **I only use Antigravity (and maybe OpenCode). Is this for me?**
 Yes. `install` registers Polycrew in Antigravity too, so Antigravity leads: it hands chores to OpenCode's free models, and to Claude Code if you have it. Shared instructions, model tracking, quota gates and the dashboard work the same way.
@@ -214,6 +223,6 @@ If Polycrew saves you quota, a star helps other people find it.
 ---
 
 <p align="center">
-Made by <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Not affiliated with or endorsed by Google, Anthropic, OpenCode or Artificial Analysis.<br>
+Made by <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Not affiliated with or endorsed by Google, Anthropic, OpenAI, OpenCode or Artificial Analysis.<br>
 Model scores come from the <a href="https://artificialanalysis.ai">Artificial Analysis</a> API with your own free key. The demo uses sample data; the chat in the banner is one real job from the log.
 </p>

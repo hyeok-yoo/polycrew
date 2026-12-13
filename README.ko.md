@@ -10,9 +10,9 @@
 
 - "로그 폴더는 Gemini한테 읽혀서 왜 실패했는지 알려 줘"라고 하면, Gemini가 자기 사용량으로 다 읽고 결론만 돌려줘요. Claude 사용량은 결론을 받는 만큼만 들어요.
 - 코드를 고치면 다른 회사 AI가 한 번 더 검사해요. 같은 AI가 다시 보면 놓치는 걸 잡아내요.
-- Claude를 주로 쓰든 Gemini(Antigravity)를 주로 쓰든 됩니다. 주로 쓰는 쪽이 다른 쪽에게 일을 넘겨요.
+- Claude, Gemini(Antigravity), Codex 중 무엇을 주로 쓰든 됩니다. 주로 쓰는 쪽이 다른 쪽에게 일을 넘겨요.
 
-Claude Code와 Antigravity를 이미 깔아 두었다면 API 키나 추가 요금 없이 씁니다. [설치 방법 보기](#설치)
+Claude Code, Antigravity, Codex 중 두 개 이상을 이미 깔아 두었다면 API 키나 추가 요금 없이 씁니다. [설치 방법 보기](#설치)
 
 <p align="center">
   <a href="https://github.com/hyeok-yoo/polycrew/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/hyeok-yoo/polycrew/test.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
@@ -67,7 +67,7 @@ Claude Code를 하루 종일 쓰면서 계속 걸리는 게 두 가지 있었습
 
 - **모든 에이전트가 같은 지침을 씁니다.** 규칙은 한 번만 쓰면 됩니다. Claude Code의 `CLAUDE.md`, Antigravity 규칙, OpenCode의 `AGENTS.md`를 Polycrew가 하나로 맞추고, 어느 파일을 고쳐도 나머지에 반영합니다. 에이전트마다 다른 부분은 `<!-- only: claude -->` 블록에 넣습니다. 두 곳을 동시에 다르게 고치면 덮어쓰지 않고 알려 줍니다. 직접 켜기 전에는 꺼져 있습니다.
 - **메모리와 대화 기록도 함께 씁니다.** 사용자와 프로젝트에 관한 메모를 한 폴더에 두고, 모든 에이전트가 `crew_memory`로 읽고 씁니다. 두 에이전트가 서로의 수정을 덮어쓰지 않게 확인합니다. 세션을 시작하면 같은 프로젝트에서 다른 에이전트와 최근에 나눈 대화 목록이 보이고, `crew_history`로 그 대화를 읽을 수 있습니다. 둘 다 직접 켜기 전에는 꺼져 있습니다.
-- **Claude Code로도, Antigravity로도 지휘합니다.** 서로가 서로의 피어입니다. Antigravity는 Claude Code에게 리뷰나 꼼꼼한 수정을 맡기고(Claude 요금제로 백그라운드 실행), Claude Code는 Gemini에게 묻습니다. OpenCode 무료 모델은 양쪽의 잡일을 받습니다. 자기 자신은 피어 목록에 뜨지 않습니다.
+- **Claude Code로도, Antigravity로도, Codex로도 지휘합니다.** 서로가 서로의 피어입니다. Antigravity는 Claude Code에게 리뷰나 꼼꼼한 수정을 맡기고(Claude 요금제로 백그라운드 실행), Claude Code는 Gemini에게 묻고, 둘 다 OpenAI의 Codex CLI에게도 맡길 수 있습니다(ChatGPT 요금제로 백그라운드 실행). Codex가 지휘하면서 나머지에게 일을 넘길 수도 있습니다. OpenCode 무료 모델은 누구의 잡일이든 받습니다. 자기 자신은 피어 목록에 뜨지 않습니다.
 - **다른 회사 모델의 두 번째 의견.** Claude가 자기 계획이나 diff를 Gemini 같은 피어에게 독립 검토로 보내고, 지적을 코드와 맞춰 본 뒤 맞는 것만 반영합니다. 평가가 쌓이면 어떤 일에 두 번째 의견이 값을 하는지 보입니다.
 - **모델 추적과 자동 교체.** 약 20시간마다 `agy models`, `opencode models`, 공개 점수를 비교합니다. 모델 토큰은 쓰지 않습니다. 다음 세션이 시작될 때 Claude가 바뀐 점을 보고, 더 나은 모델이 있으면 `crew_config`로 `light`/`std`/`deep` 배정을 옮깁니다. `auto`·`ask`·`off` 중에서 고를 수 있습니다.
 - **넘긴 일 기록.** 작업마다 다른 AI가 읽은 양과 Claude 사용량을 남깁니다. Claude가 결과를 평가하고, 손해 보는 유형의 작업은 더 맡기지 말라고 알려 줍니다.
@@ -84,7 +84,7 @@ Claude Code를 하루 종일 쓰면서 계속 걸리는 게 두 가지 있었습
 
 ## 설치
 
-Python 3.11 이상과 `claude`, `agy`, `opencode` 중 두 개 이상이 필요합니다. Antigravity와 OpenCode 무료 모델만 있어도 됩니다. pip로 따로 설치할 패키지는 없습니다.
+Python 3.11 이상과 `claude`, `agy`, `codex`, `opencode` 중 두 개 이상이 필요합니다. Antigravity와 OpenCode 무료 모델만 있어도 됩니다. pip로 따로 설치할 패키지는 없습니다.
 
 ```bash
 git clone https://github.com/hyeok-yoo/polycrew
@@ -98,6 +98,7 @@ python3 polycrew_entry.py doctor
 - `install`은 건드리는 설정 파일을 모두 백업하고, 읽을 수 없는 파일은 손대지 않습니다. `install --remove`로 되돌립니다.
 - `autostart`는 로그인할 때 데몬을 띄웁니다. Windows 시작프로그램, macOS LaunchAgent, Linux XDG를 씁니다.
 - `shortcut`은 대시보드 바로가기를 만듭니다.
+- Codex: `codex`가 깔려 있으면 `install`이 `~/.codex/config.toml`에도 Polycrew를 등록해서 Codex가 지휘할 수 있습니다. `codex exec`는 허락을 기다리는 도구 호출을 거절하기 때문에, Polycrew 도구는 매번 묻지 않고 실행되게 등록합니다(`default_tools_approval_mode = "approve"`). 매번 묻게 하려면 그 파일에서 `"prompt"`로 바꾸십시오. 피어로 쓸 때는 Codex에 로그인만 되어 있으면 됩니다. 새로 설치하면 바로 켜지고, 이미 `policy.json`이 있다면 대시보드 설정이나 `config set peers.enabled ...`로 `codex`를 추가하십시오.
 - 공용 지침: `sync init --from claude`로 지금의 `CLAUDE.md`에서 공용 지침을 만들고, `config set sharing.instructions true`로 켭니다. Polycrew가 처음 쓰는 파일은 먼저 백업합니다. OpenCode 무료 모델은 받은 내용을 보관할 수 있어서 기본으로 빠져 있습니다.
 - 공용 메모리와 대화 기록: `config set sharing.memory true`, `config set sharing.history true`. `sharing.memory_dir`로 이미 쓰는 메모 폴더를 지정할 수 있습니다.
 
@@ -130,6 +131,7 @@ crew_config set limits.idle_timeout_min 20
 flowchart LR
   C["지휘: Claude Code 또는 Antigravity"] -->|"MCP 도구"| D["Polycrew 데몬, 127.0.0.1"]
   D -->|"claude -p, 백그라운드"| CP["피어로 쓰는 Claude Code"]
+  D -->|"codex exec, 백그라운드"| CX["피어로 쓰는 Codex CLI"]
   D -->|"ACP over stdio"| A["agy acp (Antigravity)"]
   D -->|"로컬 HTTP"| O["opencode serve"]
   A -->|"생각, 도구, 응답"| D
@@ -141,16 +143,17 @@ flowchart LR
   H["PreToolUse 가드 훅"] -.->|"피어 도구 호출마다 검사"| A
 ```
 
-- **실행 방식.** 피어는 공식 실행 환경으로만 돕니다. Antigravity는 `agy acp`(Agent Client Protocol), OpenCode는 `opencode serve`입니다. 자격증명을 빼서 쓰지 않습니다.
+- **실행 방식.** 피어는 공식 실행 환경으로만 돕니다. Antigravity는 `agy acp`(Agent Client Protocol), Claude Code는 `claude -p`, Codex는 `codex exec`, OpenCode는 `opencode serve`입니다. 자격증명을 빼서 쓰지 않습니다.
 - **가드 훅.** 피어가 도구를 부를 때마다 `PreToolUse` 훅이 검사합니다. 읽기 작업은 읽기만, 편집 작업은 `scope` 안에서만 쓸 수 있고, 보호 경로는 어느 쪽이든 거절합니다.
 - **편집 작업의 명령 실행.** Antigravity가 스스로 허락을 구하는 명령은 기본값으로 거절합니다(`security.agy_edit_commands = harness`). agy 자체 정책이 묻지 않고 실행하는 명령만 통과합니다.
+- **Codex는 자체 샌드박스 안에서 돕니다.** 읽기 작업은 Codex의 `read-only` 샌드박스, 편집 작업은 작업 폴더에만 쓸 수 있고 네트워크가 막힌 `workspace-write` 샌드박스로 실행합니다. 그 위에 Polycrew 가드가 Codex 훅으로 붙습니다. 편집 작업에서도 셸은 읽기 명령만 되고, 파일 수정(`apply_patch`)은 `scope` 안에서만 되며, 보호 경로는 거절합니다. 이때 내 Codex 설정, MCP 서버, 플러그인, ChatGPT 앱, 웹 검색은 불러오지 않습니다.
 - **저장 위치.** 데이터는 전부 `~/.polycrew`에 있습니다(SQLite, 로그, `policy.json`). 비밀값은 소유자만 읽을 수 있게 저장하고, 저장되는 결과에서는 가립니다.
 
 ### MCP 도구
 
 | 도구 | 하는 일 |
 |---|---|
-| `crew_ask` | `gemini`, `claude`, `opencode`, `agy-claude`에게 레벨을 정해 일을 맡김 |
+| `crew_ask` | `gemini`, `claude`, `codex`, `opencode`, `agy-claude`에게 레벨을 정해 일을 맡김 |
 | `crew_wait` | 작업 결과 받기 |
 | `crew_rate` | 결과가 쓸 만했는지 기록(배정 판단에 쓰임) |
 | `crew_status` | 작업, 한도, 성적표, 토큰 기록 |
@@ -168,11 +171,17 @@ flowchart LR
 **Antigravity 약관상 괜찮나요?**
 네. 2026년 12월에 바뀐 약관은 수정하지 않은 하네스를 ACP로 감싸 쓰거나 다른 에이전트의 하위 에이전트로 부르는 걸 명시적으로 허용합니다. Polycrew는 공식 실행 환경 밖에서 자격증명을 쓰지 않고, 모델만 중계하는 프록시로 쓰지 않으며, 이용권을 여러 사람이 나눠 쓰지 않습니다. 약관은 바뀔 수 있으니 직접 한번 확인해 주십시오.
 
+**Codex를 이렇게 돌려도 되나요?**
+OpenAI의 Codex 문서는 스크립트에서 쓰는 `codex exec`를 안내하면서, 기본으로 저장된 CLI 로그인을 그대로 쓴다고 적고 있습니다. CI 같은 자동화에는 API 키를 권하지만, 요금제 한도로 쓰고 싶은 사람을 위해 ChatGPT 로그인 방식도 함께 안내합니다. Polycrew는 수정하지 않은 공식 `codex`를 내 PC, 내 로그인으로, 나 혼자 쓰도록 실행합니다. Codex 자격증명은 읽지 않습니다(`~/.codex`는 보호 경로). 로그인 하나를 여러 사람이 나눠 쓰지는 마십시오. 약관은 바뀔 수 있으니 직접 한번 확인해 주십시오.
+
+**Codex 피어는 얼마나 안전한가요?**
+쓰기를 확실히 막는 벽은 Codex의 OS 샌드박스입니다. 읽기 작업은 아예 쓸 수 없고, 편집 작업은 작업 폴더 밖에 쓸 수 없습니다. 그보다 세밀한 규칙(`scope` 안만, 비밀 파일 금지)은 Codex 훅으로 붙는 Polycrew 가드가 맡는데, OpenAI도 훅을 완전한 차단 장치가 아니라 보조 안전장치로 설명합니다. 샌드박스는 디스크의 다른 파일을 읽는 것까지 막지는 않습니다. 가드가 보호 폴더를 가리키는 명령을 거절하지만, 이건 명령 글자를 보고 판단하는 방식입니다. Windows에서는 Codex의 MXC 샌드박스를 먼저 쓰고, 안 되면 `unelevated`(관리자 설정 불필요, 네트워크 격리는 약함)로 내려갑니다. Codex의 관리자 설정을 마쳤다면 `security.codex_windows_sandbox`를 `elevated`로 바꾸십시오. 작업이 끝날 때마다 가드가 실제로 돌았는지 확인하고, Codex가 가드 없이 도구를 썼으면 오류로 알립니다.
+
 **Claude Code 서브에이전트로 하면 되지 않나요?**
 서브에이전트는 Claude 한도를 씁니다. 이건 일을 다른 한도로 넘기고, 넘긴 게 이득이었는지 기록합니다.
 
 **코드가 밖으로 나가나요?**
-이미 쓰고 계신 피어(Antigravity, OpenCode)를 통해서만, 그쪽 약관대로 나갑니다. Polycrew 자체는 `127.0.0.1`하고만 통신합니다. 선택 기능인 Artificial Analysis 점수 조회는 코드 없이 공개 점수만 받아 옵니다. 공용 지침·메모리·대화 기록은 켜 둔 에이전트에게만 가고, 에이전트가 읽은 뒤에는 그 회사 약관을 따릅니다. 공유 범위는 에이전트가 스스로 넓힐 수 없습니다. `sharing.*`, `security.*` 설정은 대시보드나 명령줄에서만 바뀝니다.
+이미 쓰고 계신 피어(Antigravity, Claude Code, Codex, OpenCode)를 통해서만, 그쪽 약관대로 나갑니다. Polycrew 자체는 `127.0.0.1`하고만 통신합니다. 선택 기능인 Artificial Analysis 점수 조회는 코드 없이 공개 점수만 받아 옵니다. 공용 지침·메모리·대화 기록은 켜 둔 에이전트에게만 가고, 에이전트가 읽은 뒤에는 그 회사 약관을 따릅니다. 공유 범위는 에이전트가 스스로 넓힐 수 없습니다. `sharing.*`, `security.*` 설정은 대시보드나 명령줄에서만 바뀝니다.
 
 **맥에서 되나요?**
 CI에서 macOS(arm64·인텔), Windows, Linux로 테스트를 돌립니다. 저는 매일 Windows에서 씁니다. 맥에서 `doctor` 결과가 이상하면 이슈로 알려 주십시오.
@@ -205,6 +214,6 @@ CI에서 macOS(arm64·인텔), Windows, Linux로 테스트를 돌립니다. 저�
 ---
 
 <p align="center">
-만든 사람 <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Google, Anthropic, OpenCode, Artificial Analysis와 관계없는 개인 프로젝트입니다.<br>
+만든 사람 <a href="https://github.com/hyeok-yoo">Hyeok Yoo</a> · Google, Anthropic, OpenAI, OpenCode, Artificial Analysis와 관계없는 개인 프로젝트입니다.<br>
 모델 점수는 본인 무료 키로 <a href="https://artificialanalysis.ai">Artificial Analysis</a> API에서 받아 옵니다. 데모 화면은 예시 데이터이고, 배너의 대화는 실제 작업 1건의 기록입니다.
 </p>

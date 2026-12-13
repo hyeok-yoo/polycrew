@@ -176,6 +176,7 @@ def protected_paths(raw: bool = False) -> list[str]:
     items.append("~/.claude.json")  # Claude Code user config (MCP entries, tokens)
     if os.environ.get("CLAUDE_CONFIG_DIR"):
         items.append(os.environ["CLAUDE_CONFIG_DIR"])
+    items.append(os.environ.get("CODEX_HOME") or "~/.codex")  # Codex sign-in (auth.json) and config
     sharing = pol.get("sharing") or {}
     if str(sharing.get("memory_dir") or "").strip():
         items.append(str(sharing["memory_dir"]))

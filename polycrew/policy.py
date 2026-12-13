@@ -21,19 +21,19 @@ from .util import (configure_stdio, is_network_path, is_within, norm_path, paths
 
 LEVELS = ("light", "std", "deep")
 # Which agent leads (calls crew_ask). A peer that is the lead's own runtime is not offered to it.
-LEADS = ("claude", "antigravity")
-LEAD_NAME = {"claude": "Claude Code", "antigravity": "Antigravity"}
-LEAD_OWN = {"claude": {"claude"}, "antigravity": {"gemini"}}
+LEADS = ("claude", "antigravity", "codex")
+LEAD_NAME = {"claude": "Claude Code", "antigravity": "Antigravity", "codex": "Codex"}
+LEAD_OWN = {"claude": {"claude"}, "antigravity": {"gemini"}, "codex": {"codex"}}
 # The command each peer runs on. A peer whose command is missing is never offered, so any subset of the three
 # agents works: Claude Code alone with opencode, Antigravity alone, and so on.
-PEER_BIN = {"gemini": "agy", "agy-claude": "agy", "opencode": "opencode", "claude": "claude"}
+PEER_BIN = {"gemini": "agy", "agy-claude": "agy", "opencode": "opencode", "claude": "claude", "codex": "codex"}
 
 
 def peer_installed(peer: str) -> bool:
     return shutil.which(PEER_BIN.get(peer, peer)) is not None
 
 DEFAULT_POLICY: dict[str, Any] = {
-    "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude"]},
+    "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude", "codex"]},
     "models": {"on_change": "auto"},  # auto: the lead Claude reviews new models and re-routes by itself
     "gemini": {
         "light": "gemini-4-neon-low",
@@ -47,6 +47,13 @@ DEFAULT_POLICY: dict[str, Any] = {
         "deep": "opus",
         "effort": {"light": "high", "std": "high", "deep": "xhigh"},
         "max_jobs_per_day": 20,
+    },
+    "codex": {                  # OpenAI Codex CLI run headless (`codex exec`) on your own ChatGPT sign-in
+        "light": "default",     # default = whatever model your Codex picks, so new models need no edit
+        "std": "default",
+        "deep": "default",
+        "effort": {"light": "medium", "std": "high", "deep": "xhigh"},
+        "max_jobs_per_day": 0,  # 0 = no daily cap
     },
     "agy-claude": {
         "light": "claude-sonnet-5-5-high",
@@ -90,8 +97,9 @@ DEFAULT_POLICY: dict[str, Any] = {
     "security": {
         "agy_edit_commands": "harness",   # reject agy's own permission asks in edit jobs; see settings.py
         "opencode_edit_tests": False,
+        "codex_windows_sandbox": "unelevated",  # Windows fallback when MXC is unavailable; see settings.py
         "protected_paths": ["{polycrew_home}", "~/.claude", "~/.ssh", "~/.gemini", "~/.config/opencode",
-                            "~/.local/share/opencode", "~/.aws", "~/.ai-shared"],
+                            "~/.local/share/opencode", "~/.aws", "~/.ai-shared", "~/.codex"],
         "peer_env": [],
     },
     "sharing": {                # off until the user opts in (setup screen or `polycrew sync init`)
@@ -146,6 +154,19 @@ def opencode_allowed(model: str, pol: dict[str, Any]) -> bool:
 WRITE_TOOL_RE = re.compile(r"write|edit|replace|delete|remove|move|rename|create|patch|apply", re.I)
 READ_TOOL_PREFIX = ("read", "view", "list", "grep", "find", "search", "get")
 CLAUDE_WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+# Codex hook names: shell commands come as Bash (tool_input.command), file edits as apply_patch with the patch text
+# in tool_input.command. Sub-agents would run outside this job's accounting, so they are refused.
+CODEX_WRITE_TOOLS = {"apply_patch", "Edit", "Write"}
+CODEX_SHELL_TOOLS = {"Bash", "shell", "local_shell", "exec_command", "unified_exec", "container.exec"}
+CODEX_DENY_TOOLS = {"spawn_agent", "Agent", "write_stdin", "send_input"}
+PATCH_PATH_RE = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to):\s*(.+?)\s*$", re.M)
+# Codex reads through the shell (it has no separate read tool), so a shell command is how a secret would be read:
+# besides the protected-path text check, refuse environment expansion that could spell such a path indirectly.
+CODEX_BAD_CMD_RE = re.compile(r"\$[A-Za-z_{(]|%[A-Za-z_][A-Za-z0-9_]*%")
+
+
+def patch_paths(patch: str) -> list[str]:
+    return [m.strip().strip('"') for m in PATCH_PATH_RE.findall(patch or "")]
 
 DESTRUCTIVE_CMD_RE = re.compile(
     r"\bgit\s+(push|commit|reset\s+--hard|clean\s+-\w*f|rebase|filter-branch)\b"
@@ -199,6 +220,22 @@ def _mentions_protected(text: str, protected: list[str]) -> str:
     return ""
 
 
+def _contains_protected(text: str, protected: list[str], cwd: str) -> str:
+    """A path in a command that is a parent of a protected folder (`rg key ~`, `ls ..\\..`): listing or searching
+    it would reach inside. Relative tokens resolve against the hook's working directory (the session folder)."""
+    toks = PATH_TOKEN_RE.findall(text) + [t for t in re.split(r"[\s\"'`=<>|;&()]+", text) if t in ("..", "~")]
+    for tok in toks:
+        try:
+            t = os.path.expanduser(tok)
+            resolved = norm_path(t if os.path.isabs(t) else os.path.join(cwd, t))
+        except (OSError, ValueError):
+            continue
+        for p in protected:
+            if is_within(p, resolved) and p != resolved:
+                return p
+    return ""
+
+
 def parse_payload(payload: dict[str, Any], agent: str) -> tuple[str, list[str], str, str]:
     """Return (tool_name, paths, shell_command, artifact_dir) from an agy or Claude hook payload."""
     paths: list[str] = []
@@ -214,6 +251,25 @@ def parse_payload(payload: dict[str, Any], agent: str) -> tuple[str, list[str], 
         if name in ("run_command", "send_command_input"):
             command = str(args.get("CommandLine") or args.get("Input") or args.get("command") or args.get("input") or "")
         artifact = str(payload.get("artifactDirectoryPath") or "")
+    elif agent == "codex":
+        name = str(payload.get("tool_name") or "")
+        ti = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
+        raw = ti.get("command", ti.get("cmd", ""))
+        raw = " ".join(str(x) for x in raw) if isinstance(raw, list) else str(raw or "")
+        if name in CODEX_WRITE_TOOLS:
+            paths = patch_paths(raw) if name == "apply_patch" else []
+            for key in ("file_path", "path"):
+                v = ti.get(key)
+                if isinstance(v, str) and v.strip():
+                    paths.append(v.strip())
+        elif name in CODEX_SHELL_TOOLS:
+            command = raw
+        else:
+            for key in ("file_path", "path"):
+                v = ti.get(key)
+                if isinstance(v, str) and v.strip():
+                    paths.append(v.strip())
+        artifact = ""
     else:
         name = str(payload.get("tool_name") or "")
         ti = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
@@ -233,6 +289,8 @@ def parse_payload(payload: dict[str, Any], agent: str) -> tuple[str, list[str], 
 def is_write_tool(name: str, agent: str) -> bool:
     if agent == "claude":
         return name in CLAUDE_WRITE_TOOLS
+    if agent == "codex":
+        return name in CODEX_WRITE_TOOLS
     low = name.lower()
     if low.startswith(READ_TOOL_PREFIX):
         return False
@@ -269,10 +327,20 @@ def decide_delegated(agent: str, name: str, paths: list[str], command: str, arti
                            "Work inside the project folder instead.")
     if command:
         hit = _mentions_protected(command, protected)
+        if not hit and agent == "codex":
+            hit = _contains_protected(command, protected, os.getcwd())
         if hit:
             return False, f"Blocked by polycrew: command touches a protected path ({hit})."
         if DESTRUCTIVE_CMD_RE.search(command):
             return False, "Blocked by polycrew: destructive command (git commit/push/reset, recursive delete...) is not allowed."
+        if agent == "codex" and CODEX_BAD_CMD_RE.search(command):
+            return False, ("Blocked by polycrew: no variables or environment expansion in commands ($x, $env:, %X%). "
+                           "Spell paths out, relative to the working folder.")
+        if agent == "codex" and mode == "rw" and (not RO_COMMAND_RE.search(command) or RO_COMMAND_BAD.search(command)
+                                                  or READONLY_WRITE_CMD_RE.search(command)):
+            # Shell writes cannot be scope-checked; the edit tool's can. So in edit jobs the shell stays read-only.
+            return False, ("Blocked by polycrew: in edit jobs the shell is read-only (simple read commands such as "
+                           "git status/diff, ls, cat, rg, without pipes or redirects). Make every change with apply_patch.")
         if mode == "ro":
             if name == "send_command_input" or not RO_COMMAND_RE.search(command) or RO_COMMAND_BAD.search(command) \
                     or READONLY_WRITE_CMD_RE.search(command):
@@ -293,7 +361,7 @@ def decide_delegated(agent: str, name: str, paths: list[str], command: str, arti
         if not any(is_within(p, s) for s in scope):
             return False, f"Blocked by polycrew: {p} is outside scope ({'; '.join(scope)}). Report needed changes in text."
     for p in paths:
-        _touch("W", p)
+        _touch("W", os.path.normpath(p))
     return True, ""
 
 
@@ -348,8 +416,26 @@ def is_mcp_tool(name: str) -> bool:
     return low in MCP_TOOL_NAMES or low.startswith("mcp__") or low.startswith("mcp_")
 
 
+def _guard_log(name: str) -> None:
+    log = os.environ.get("POLYCREW_GUARD_LOG", "").strip()
+    if log:
+        try:
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(name.replace("\n", " ")[:80] + "\n")
+        except OSError:
+            pass
+
+
 def check(payload: dict[str, Any], agent: str) -> tuple[bool, str]:
     name, paths, command, artifact = parse_payload(payload, agent)
+    if agent == "codex":
+        # This guard is only ever installed by polycrew's codex peer, so it is always delegated: fail closed even if
+        # the environment lost POLYCREW_ACTIVE on the way to the hook.
+        _guard_log(name)
+        if os.environ.get("POLYCREW_ACTIVE") != "1":
+            return False, "Blocked by polycrew: guard environment missing (POLYCREW_ACTIVE); refusing every tool."
+        if name in CODEX_DENY_TOOLS:
+            return False, "Blocked by polycrew: sub-agents and interactive shell input are not available here."
     if os.environ.get("POLYCREW_ACTIVE") == "1" and is_mcp_tool(name):
         # A peer inherits the user's MCP servers (polycrew itself, smart-home, mail...). None of them are for it.
         return False, "Blocked by polycrew: MCP tools are not available to polycrew sub-agents. Use your file tools."
@@ -373,7 +459,7 @@ def run_guard(agent: str) -> int:
         if isinstance(payload, dict):
             allowed, reason = check(payload, agent)
     except Exception as exc:  # noqa: BLE001
-        delegated = os.environ.get("POLYCREW_ACTIVE") == "1"
+        delegated = os.environ.get("POLYCREW_ACTIVE") == "1" or agent == "codex"
         allowed, reason = (not delegated), (f"Blocked by polycrew: guard error ({type(exc).__name__})" if delegated else "")
     if agent == "agy":
         print(json.dumps({"decision": "allow"} if allowed else {"decision": "deny", "reason": reason}, ensure_ascii=False))

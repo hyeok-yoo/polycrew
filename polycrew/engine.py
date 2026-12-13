@@ -12,13 +12,15 @@ import time
 import traceback
 from typing import Any
 
-from . import acp, claude_peer, limits, opencode, savings
+from . import acp, claude_peer, codex_peer, limits, opencode, savings
 from .policy import (LEAD_NAME, LEAD_OWN, LEADS, LEVELS, PEER_BIN, load_policy, opencode_allowed, peer_installed,
                      resolve_agy_model)
 from .store import Store
 from .util import Watch, data_dir, is_within, norm_path, paths_overlap, redact, user_env
 
-PEERS = ("gemini", "agy-claude", "opencode", "claude")
+PEERS = ("gemini", "agy-claude", "opencode", "claude", "codex")
+# Peers that do not run on Antigravity: no shared agy lock, no suspension checks.
+NON_AGY = ("opencode", "claude", "codex")
 CATEGORIES = ("review", "research", "read", "code", "test", "docs", "plan", "other")
 
 PEER_HEADER = (
@@ -56,6 +58,7 @@ class Engine:
         self.agy = acp.AgyBackend()
         self.oc = opencode.OpenCodeBackend()
         self.cc = claude_peer.ClaudeBackend()
+        self.cx = codex_peer.CodexBackend()
         self._session_locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self._agy_lock = threading.Lock()  # one Antigravity turn at a time
@@ -227,6 +230,14 @@ class Engine:
             if self.store.count_jobs(("claude",), day) >= cap:
                 raise PolycrewError(f"claude peer refused: daily cap {cap} reached (claude.max_jobs_per_day).")
             return
+        if peer == "codex":
+            if not codex_peer.available():
+                raise PolycrewError("codex peer refused: the codex CLI is not on PATH.")
+            cap = int((pol.get("codex") or {}).get("max_jobs_per_day") or 0)
+            day = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+            if cap > 0 and self.store.count_jobs(("codex",), day) >= cap:
+                raise PolycrewError(f"codex peer refused: daily cap {cap} reached (codex.max_jobs_per_day).")
+            return
         self._check_suspended()
         use = self.agy_usage(pol)
         if use["max"] > 0 and use["today"] >= use["max"]:
@@ -255,6 +266,9 @@ class Engine:
         if peer == "claude":
             c = pol.get("claude") or {}
             return str(c.get(level) or c.get("std") or "opus"), str((c.get("effort") or {}).get(level) or "high")
+        if peer == "codex":
+            c = pol.get("codex") or {}
+            return str(c.get(level) or c.get("std") or "default"), str((c.get("effort") or {}).get(level) or "high")
         if peer in ("gemini", "agy-claude"):
             avail = set(self.store.kv_get("agy_models") or [])
             return resolve_agy_model(peer, level, pol, avail or None), ""
@@ -350,7 +364,7 @@ class Engine:
         sid = sess["id"]
         sess = self.store.get_session(sid) or sess  # fresh remote_id/turns if a queued turn ran first
         # one turn at a time per conversation, and one Antigravity turn at a time overall
-        with self._slock(sid), (contextlib.nullcontext() if peer in ("opencode", "claude") else self._agy_lock):
+        with self._slock(sid), (contextlib.nullcontext() if peer in NON_AGY else self._agy_lock):
             self.store.update_job(jid, status="running", started=time.time())
             self.store.update_session(sid, status="busy")
             self._event("job_start", job=jid, session=sid, peer=peer)
@@ -376,6 +390,10 @@ class Engine:
                 if peer == "claude":
                     out = self.cc.run(sess.get("remote_id"), cwd, model, variant, text, watch, mode, abs_scope, touch,
                                       on_event=act)
+                elif peer == "codex":
+                    out = self.cx.run(sess.get("remote_id"), cwd, model, variant, text, watch, mode, abs_scope, touch,
+                                      windows_sandbox=str((pol.get("security") or {}).get("codex_windows_sandbox")
+                                                          or "unelevated"), on_event=act)
                 elif peer == "opencode":
                     out = self.oc.run(sess.get("remote_id"), cwd, model, variant, text, watch, mode, scope,
                                       title=f"polycrew:{sess.get('label')}", on_event=act)
@@ -383,7 +401,7 @@ class Engine:
                     self._check_suspended()
                     out = self.agy.run(sess.get("remote_id"), cwd, model, text, watch, mode, abs_scope, touch,
                                        on_event=act)
-                if peer not in ("opencode", "claude") and len(out.get("text") or "") < 600:  # long replies may quote such text
+                if peer not in NON_AGY and len(out.get("text") or "") < 600:  # long replies may quote such text
                     acp.check_suspended(out.get("text") or "")
                 changed = self._changes(cwd, before, touch, out.get("tools") or [], scope)
                 result = redact(out.get("text") or "")
@@ -391,6 +409,8 @@ class Engine:
                 ctx_end = int(out.get("context_used") or 0)
                 fresh_remote = not sess.get("remote_id") or out.get("remote_id") != sess.get("remote_id")
                 ctx_start = savings.baseline(self.store, peer) if fresh_remote else int(sess.get("context_tokens") or 0)
+                if out.get("context_added") is not None:  # codex reports what a turn added, not the context size
+                    ctx_end = (0 if fresh_remote else int(sess.get("context_tokens") or 0)) + int(out["context_added"])
                 est_fields: dict[str, Any] = {}
                 if author == "claude":
                     delivered = result[:pol["limits"]["max_return_chars"]]
@@ -408,7 +428,7 @@ class Engine:
                 self._event("job_done", job=jid, session=sid)
             except Exception as exc:  # noqa: BLE001 - report every failure to Claude
                 msg = f"{type(exc).__name__}: {exc}"
-                if peer not in ("opencode", "claude") and not isinstance(exc, PolycrewError) and acp.SUSPENDED_RE.search(msg):
+                if peer not in NON_AGY and not isinstance(exc, PolycrewError) and acp.SUSPENDED_RE.search(msg):
                     self._suspend(" ".join(str(exc).split())[:300])
                 self.store.add_message(sid, "system", f"error: {msg}", jid)
                 self.store.update_session(sid, status="idle")
@@ -503,7 +523,7 @@ class Engine:
         pol = load_policy()
         self.store.add_message(sid, "user", text)
         model, variant = sess["model"], ""
-        if sess["peer"] in ("opencode", "claude"):
+        if sess["peer"] in NON_AGY:
             _, variant = self._resolve(sess["peer"], "std", pol)
         prompt = f"[polycrew] Message from the human user (not the lead agent): {text}"
         jid = self.store.create_job(sid, sess["peer"], "ro", "std", model, prompt, "other")
@@ -514,5 +534,6 @@ class Engine:
 
     def close(self) -> None:
         self.cc.close()
+        self.cx.close()
         self.agy.close()
         self.oc.close()

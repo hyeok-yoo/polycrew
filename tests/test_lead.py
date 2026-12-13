@@ -272,9 +272,13 @@ class InstallerTest(unittest.TestCase):
     def test_install_writes_agy_brief_hook(self):
         d = pathlib.Path(tempfile.mkdtemp(prefix="polycrew-install-"))
         cj, cs, mp, hp = (d / "claude.json", d / "claude_settings.json", d / "mcp_config.json", d / "hooks.json")
+        cx = d / "codex" / "config.toml"  # never the real ~/.codex: install() also registers the Codex lead
         with mock.patch.object(installer, "claude_paths", return_value=(cj, cs)), \
-             mock.patch.object(installer, "agy_paths", return_value=(mp, hp)):
+             mock.patch.object(installer, "agy_paths", return_value=(mp, hp)), \
+             mock.patch.object(installer, "codex_config_path", return_value=cx), \
+             mock.patch("polycrew.installer.shutil.which", return_value="/x/codex"):
             installer.install()
+        self.assertIn("--lead", cx.read_text(encoding="utf-8"))
         hooks = json.dumps(json.loads(hp.read_text(encoding="utf-8")))
         self.assertIn("brief --lead antigravity", hooks)
         self.assertIn("guard --agent agy", hooks)

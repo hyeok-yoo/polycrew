@@ -147,15 +147,15 @@ class SetupTest(unittest.TestCase):
         def fake_expand(p):
             return home_str if p == "~" else orig_expand(p)
 
-        which_map = {"claude": "/x/claude", "agy": "/x/agy", "opencode": None}
+        which_map = {"claude": "/x/claude", "agy": "/x/agy", "opencode": None, "codex": "/x/codex"}
         with mock.patch("polycrew.setup.shutil.which", side_effect=lambda name: which_map.get(name)), \
                 mock.patch("polycrew.setup.os.path.expanduser", side_effect=fake_expand), \
                 mock.patch("polycrew.sync.target_path", side_effect=lambda a: home_files[a]):
             st = setup.state()
 
-        self.assertEqual(st["agents"], {"claude": True, "antigravity": True, "opencode": False})
+        self.assertEqual(st["agents"], {"claude": True, "antigravity": True, "opencode": False, "codex": True})
         self.assertEqual(st["peers"]["available"], {"gemini": True, "agy-claude": True,
-                                                     "claude": True, "opencode": False})
+                                                     "claude": True, "opencode": False, "codex": True})
         for agent in sync.AGENTS:
             row = st["instruction_files"][agent]
             self.assertTrue(row["path"].startswith("~"), row["path"])

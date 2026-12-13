@@ -17,8 +17,9 @@ from . import settings, sync
 from .policy import load_policy
 from .util import policy_path, read_json, write_json
 
-AGENT_BIN = {"claude": "claude", "antigravity": "agy", "opencode": "opencode"}
-PEER_NEEDS = {"gemini": "antigravity", "agy-claude": "antigravity", "claude": "claude", "opencode": "opencode"}
+AGENT_BIN = {"claude": "claude", "antigravity": "agy", "opencode": "opencode", "codex": "codex"}
+PEER_NEEDS = {"gemini": "antigravity", "agy-claude": "antigravity", "claude": "claude", "opencode": "opencode",
+              "codex": "codex"}
 SHARING_OFF = {"instructions": False, "memory": False, "history": False}
 
 
@@ -169,6 +170,7 @@ def run_cli() -> int:
 
     try:
         notes = {"opencode": " (free models may keep what they're sent)", "claude": " (uses your Claude plan)",
+                 "codex": " (uses your ChatGPT plan)",
                  "agy-claude": " (uses your Antigravity quota)", "gemini": " (uses your Antigravity quota)"}
         avail = [p for p, ok in st["peers"]["available"].items() if ok]
         print()

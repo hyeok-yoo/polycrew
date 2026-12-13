@@ -1,10 +1,11 @@
-"""Register polycrew with Claude Code and Antigravity; remove claude-agy-bridge (v2) entries."""
+"""Register polycrew with Claude Code, Antigravity and Codex; remove claude-agy-bridge (v2) entries."""
 
 from __future__ import annotations
 
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 from typing import Any
@@ -176,7 +177,85 @@ def install(remove_only: bool = False) -> list[str]:
             hd[AGY_BRIEF_GROUP] = {"SessionStart": [brief]}
     _write(hp, hd)
     done.append(f"Antigravity hooks (guard, SessionStart brief) -> {hp}")
+    cx = install_codex(remove_only)
+    if cx:
+        done.append(cx)
     return done
+
+
+def codex_config_path() -> pathlib.Path:
+    home = os.environ.get("CODEX_HOME")
+    return (pathlib.Path(home) if home else pathlib.Path.home() / ".codex") / "config.toml"
+
+
+# [mcp_servers.polycrew] and any of its sub-tables ([mcp_servers.polycrew.env]); quoted key spellings too
+CODEX_OUR_TABLE = re.compile(r"""^\s*\[\s*mcp_servers\s*\.\s*(?:polycrew|"polycrew"|'polycrew')\s*(?:\.[^\]]*)?\]\s*(?:#.*)?$""")
+CODEX_ANY_TABLE = re.compile(r"^\s*\[")
+
+
+def _codex_strip(text: str) -> str:
+    out, skipping = [], False
+    for ln in text.splitlines(keepends=True):
+        if CODEX_ANY_TABLE.match(ln):
+            skipping = bool(CODEX_OUR_TABLE.match(ln))
+        if not skipping:
+            out.append(ln)
+    return "".join(out)
+
+
+def codex_block() -> str:
+    q = json.dumps  # a JSON string is a valid TOML basic string
+    return ("[mcp_servers.polycrew]\n"
+            f"command = {q(_py())}\n"
+            f"args = [{q(str(ENTRY))}, \"mcp\", \"--lead\", \"codex\"]\n"
+            "env_vars = [\"POLYCREW_HOME\", \"POLYCREW_PORT\", \"POLYCREW_PROJECTS_ROOT\"]\n"
+            "startup_timeout_sec = 30\n"
+            # exec mode refuses MCP calls that need approval; polycrew's tools carry their own guards
+            "default_tools_approval_mode = \"approve\"\n"
+            "tool_timeout_sec = 900  # crew_ask/crew_wait block up to their `wait` (default 300 s)\n")
+
+
+def install_codex(remove_only: bool = False) -> str | None:
+    """Codex as lead: add (or remove) one [mcp_servers.polycrew] table in Codex's config.toml. Everything else in
+    the file is kept byte for byte; the result must parse as TOML or nothing is written."""
+    import tomllib
+    path = codex_config_path()
+    if not path.exists() and not shutil.which("codex"):
+        return None
+    text = path.read_bytes().decode("utf-8-sig") if path.exists() else ""  # no newline translation
+    try:
+        tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigUnreadable(f"{path} is not valid TOML ({exc}); fix it, then run install again. Nothing was changed.") from None
+    new = _codex_strip(text)
+    if not remove_only:
+        nl = "\r\n" if "\r\n" in text else "\n"
+        new = new.rstrip("\r\n") + (nl * 2 if new.strip() else "") + codex_block().replace("\n", nl)
+    try:
+        tomllib.loads(new)
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigUnreadable(f"could not edit {path} safely ({exc}); nothing was changed.") from None
+    if new == text:
+        return None
+    import time
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        shutil.copy2(path, path.with_name(f"{path.name}.polycrew-bak-{time.strftime('%Y%m%d-%H%M%S')}"))
+    tmp = path.with_name(path.name + ".polycrew-tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    os.replace(tmp, path)
+    return f"{'removed' if remove_only else 'Codex MCP polycrew (lead) ->'} {path}"
+
+
+def codex_lead_registered() -> bool:
+    import tomllib
+    try:
+        d = tomllib.loads(codex_config_path().read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    e = (d.get("mcp_servers") or {}).get("polycrew") or {}
+    return "codex" in (e.get("args") or []) and MARKER in json.dumps(e)
 
 
 def git_bash() -> pathlib.Path | None:
@@ -205,7 +284,7 @@ def doctor() -> list[str]:
     import shutil as sh
     lines = []
     from .policy import PEER_BIN
-    for exe in ("agy", "opencode", "claude"):  # each is optional: a missing one only switches its peers off
+    for exe in ("agy", "opencode", "claude", "codex"):  # each is optional: a missing one only switches its peers off
         if sh.which(exe):
             lines.append(f"[OK] {exe} on PATH")
         else:
@@ -233,6 +312,14 @@ def doctor() -> list[str]:
         lines.append(f"[{'OK' if 'antigravity' in (agy_mcp.get('args') or []) else 'MISSING'}] Antigravity MCP polycrew as lead ({mp})")
         lines.append(f"[{'OK' if '--lead antigravity' in json.dumps(_read(hp)) else 'MISSING'}] Antigravity SessionStart brief hook")
         lines.append(f"[{'WARN' if _is_v2(_read(hp)) else 'OK'}] no v2 hook left in Antigravity hooks")
+    if sh.which("codex"):
+        from . import codex_peer
+        exe = codex_peer.codex_exe()
+        lines.append(f"[{'OK' if exe else 'FAIL'}] codex binary {exe or 'not found behind the codex shim (reinstall Codex)'}")
+        if exe:
+            known = codex_peer.features(exe)
+            lines.append(f"[{'OK' if 'hooks' in known else 'FAIL'}] codex supports hooks (the codex peer's guard needs them)")
+        lines.append(f"[{'OK' if codex_lead_registered() else 'MISSING'}] Codex MCP polycrew as lead ({codex_config_path()})")
     for oc in (pathlib.Path.home() / ".config" / "opencode" / n for n in ("opencode.json", "opencode.jsonc")):
         try:
             if ".agent-relay" in oc.read_text(encoding="utf-8-sig"):
