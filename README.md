@@ -26,7 +26,7 @@ If two of Claude Code, Antigravity and Codex are already installed, there are no
 </p>
 
 <p align="center">
-  <img src="docs/demo/demo.gif" alt="Dashboard demo (sample data): another AI working live, who read and spent how much, switching to a new model" width="100%">
+  <img src="docs/demo/demo.gif" alt="Dashboard demo (sample data): one-screen setup connecting the AIs to one rules file and one memory, the home with rules and memory and rated results, another AI working live, switching to a new model" width="100%">
 </p>
 
 <p align="center">

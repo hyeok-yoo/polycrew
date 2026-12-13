@@ -26,7 +26,7 @@ Claude Code, Antigravity, Codex 중 두 개 이상을 이미 깔아 두었다면
 </p>
 
 <p align="center">
-  <img src="docs/demo/demo.gif" alt="상황판 데모(예시 데이터): 다른 AI가 일하는 과정, 누가 얼마나 읽고 썼는지, 새 모델로 갈아타기" width="100%">
+  <img src="docs/demo/demo.gif" alt="상황판 데모(예시 데이터): 한 화면으로 AI들을 규칙 파일 하나와 메모 폴더 하나에 연결하는 첫 설정, 규칙과 기억·맡긴 일의 결과가 보이는 홈, 다른 AI가 일하는 과정, 새 모델로 갈아타기" width="100%">
 </p>
 
 <p align="center">

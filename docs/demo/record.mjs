@@ -1,7 +1,9 @@
 // Records the dashboard demo from tests/preview_dashboard.py (sample data, no daemon, no real conversations).
 // Usage: node record.mjs <outDir> [--shots] [--scale 1|1.3333]
 // Needs playwright-core (PLAYWRIGHT_CORE env = path to the package) and a local Chrome.
-// Start the preview first:  PREVIEW_STEP=1.3 python tests/preview_dashboard.py
+// Start two previews first (.claude/launch.json has both):
+//   PREVIEW_STEP=1.3 PORT=47898 python tests/preview_dashboard.py     (home and console)
+//   PREVIEW_SETUP=1 PORT=47897 python tests/preview_dashboard.py      (first-run setup)
 // Then make the GIF (960x540, 12 fps):
 //   ffmpeg -f concat -i <outDir>/frames/list.ffconcat -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" docs/demo/demo.gif
 import { createRequire } from "node:module";
@@ -14,7 +16,8 @@ const out = process.argv[2];
 const SHOTS = process.argv.includes("--shots");
 const scaleArg = process.argv.indexOf("--scale");
 const SCALE = scaleArg > 0 ? Number(process.argv[scaleArg + 1]) : 4 / 3;  // 1440x810 CSS -> 1920x1080 video; 16/9 -> 2560x1440
-const URL = process.env.DEMO_URL || "http://127.0.0.1:47899/?lang=en#detail";  // the console behind the home screen
+const URL = process.env.DEMO_URL || "http://127.0.0.1:47898/?lang=en";  // the home screen
+const SETUP_URL = process.env.SETUP_URL || "http://127.0.0.1:47897/?lang=en";  // a first run: the setup screen
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 fs.mkdirSync(path.join(out, "frames"), { recursive: true });
 
@@ -22,12 +25,11 @@ const browser = await chromium.launch({ executablePath: CHROME, args: ["--force-
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: SCALE, colorScheme: "dark", locale: "en-US" });
 const page = await ctx.newPage();
 // Restart the scripted job first, so the page sees its activity arrive item by item.
-await fetch(new globalThis.URL("/__reset", URL));
-await page.goto(URL);
+await page.goto(SETUP_URL);
 await page.waitForTimeout(900);
 
-// Captions, badge and end card live in popovers so they stay above the settings <dialog> (all top-layer).
-await page.evaluate(() => {
+// Captions, badge and end card live in popovers so they stay above the setup and settings <dialog>s (all top-layer).
+const inject = () => page.evaluate(() => {
   const st = document.createElement("style");
   st.textContent = `
   #demoCap{position:fixed;inset:auto 0 40px 0;margin:0 auto;width:max-content;max-width:1340px;padding:14px 28px;border:0;
@@ -35,6 +37,7 @@ await page.evaluate(() => {
     letter-spacing:-.01em;box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;opacity:0;
     transition:opacity .35s ease, transform .35s ease;transform:translateY(8px)}
   #demoCap.on{opacity:1;transform:none}
+  #demoCap.top{inset:12px 0 auto 0}
   #demoCap code{font:600 21px/1.3 ui-monospace,Consolas,monospace;color:#9fe3b4}
   #demoBadge{position:fixed;inset:auto 0 10px 0;margin:0 auto;width:max-content;padding:4px 10px;border:0;border-radius:6px;background:rgba(255,255,255,.08);
     color:#a1a1aa;font:500 14px "Segoe UI",system-ui,sans-serif;pointer-events:none}
@@ -50,13 +53,14 @@ await page.evaluate(() => {
   const cap = mk("demoCap"), badge = mk("demoBadge"), end = mk("demoEnd");
   badge.textContent = "Sample data";
   badge.showPopover();
-  end.innerHTML = "<h1>Polycrew</h1><p>Hand the long reading and checking to another AI.<br>On the subscriptions you already have.</p>" +
+  end.innerHTML = "<h1>Many AIs, one set of rules</h1><p>Claude, Gemini and Codex share one rules file and one memory,<br>and hand each other the big jobs.</p>" +
     "<p><b>github.com/hyeok-yoo/polycrew</b></p>";
   window.__top = () => { for (const p of [badge, cap]) if (p.matches(":popover-open")) { p.hidePopover(); p.showPopover(); } };
-  window.__cap = (html) => {
+  window.__cap = (html, top) => {
     cap.classList.remove("on");
     setTimeout(() => {
       cap.innerHTML = html;
+      cap.classList.toggle("top", !!top);
       if (!html) return;
       if (cap.matches(":popover-open")) cap.hidePopover();
       cap.showPopover();
@@ -66,6 +70,7 @@ await page.evaluate(() => {
   window.__ring = (sel, on) => { const el = document.querySelector(sel); if (el) el.classList.toggle("demoRing", on); };
   window.__end = () => { end.showPopover(); requestAnimationFrame(() => end.classList.add("on")); };
 });
+await inject();
 
 // -- recording -------------------------------------------------------------------------------------
 const frames = [];
@@ -84,39 +89,57 @@ const mark = async (name) => {
   if (SHOTS) await page.screenshot({ path: path.join(out, `${String(++shot).padStart(2, "0")}-${name}.png`) });
 };
 const wait = (ms) => page.waitForTimeout(ms);
-const cap = (html) => page.evaluate((h) => window.__cap(h), html);
+const cap = (html, top = false) => page.evaluate(([h, t]) => window.__cap(h, t), [html, top]);
 const ring = (sel, on) => page.evaluate(([s, o]) => window.__ring(s, o), [sel, on]);
-const savingsSel = "#scoreSec";
 
 if (!SHOTS) await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
 
-// 1. overview
-await cap("Claude hands the long reading to <b>Gemini</b> and the busywork to <b>OpenCode</b>.");
-await wait(3600); await mark("overview");
+// 1. first run: one screen, one button
+await page.evaluate(() => window.__top());
+await cap("First run: one screen shows how your AIs will share <b>one rules file</b> and <b>one memory</b>.", true);
+await wait(4200); await mark("setup");
 
-// 2. live activity of the running job
+// 2. the home: rules and memory first
+await cap("");
+await fetch(new globalThis.URL("/__reset", URL));  // restart the scripted job, so its activity arrives item by item
+await page.goto(URL);
+await page.waitForTimeout(700);
+await inject();
+await ring("#hShareSec", true);
+await cap("Claude Code, Antigravity and Codex read the same <code>AGENTS.md</code> and the same notes.");
+await wait(4000); await mark("home-share");
+await ring("#hShareSec", false);
+
+// 3. results, not token guesses
+await page.evaluate(() => document.getElementById("hMeasSec").scrollIntoView({ block: "center" }));
+await wait(400);
+await ring("#hMeasSec", true);
+await cap("Big jobs go to another AI, and every one is rated: used as-is, fixed, or redone.");
+await wait(3800); await mark("results");
+await ring("#hMeasSec", false);
+
+// 4. the running job, live
+await page.evaluate(() => { scrollTo(0, 0); document.querySelector("#hJobs button")?.click(); });
+await wait(700);
+await page.evaluate(() => window.__top());
 await cap("Watch it work live: what it reads, what it runs, its plan.");
 await page.evaluate(() => document.querySelector(".acth")?.click());  // the steps start folded
 await wait(4400); await mark("activity-mid");
-await wait(4400); await mark("activity-end");
+await wait(3200); await mark("activity-end");
 
-// 3. every job is scored (in the "Limits and records" drawer)
+// 5. limits and records drawer
 await page.evaluate(() => document.getElementById("btnInsp").click());
 await wait(600);
-await ring(savingsSel, true);
-await cap("Every job is logged: how much the helper read, and how much Claude spent.");
-await wait(3600); await mark("savings");
-await ring(savingsSel, false);
 
-// 4. model change detected
+// 6. model change detected
 await page.evaluate(() => document.getElementById("changes").scrollIntoView({ block: "center" }));
 await wait(500);
 await ring("#changes", true);
-await cap("A new model ships. Polycrew spots it without spending a model token…");
+await cap("A new model ships. Polycrew spots it without spending a model token…", true);
 await wait(3400); await mark("model-change");
 await ring("#changes", false);
 
-// 5. Claude re-routes via crew_config (shown through the settings dialog)
+// 7. Claude re-routes via crew_config (shown through the settings dialog)
 await page.evaluate(() => document.getElementById("inspX").click());
 await page.evaluate(() => document.getElementById("btnCfg").click());
 await wait(700);
@@ -130,17 +153,7 @@ await page.keyboard.type("gemini-4.1-neon-high", { delay: 45 });
 await page.keyboard.press("Tab");
 await wait(2600); await mark("rerouted");
 
-// 6. settings are one validated key each
-const gate = page.locator("#cfg_gates_gemini_min_5h_pct");
-await gate.scrollIntoViewIfNeeded();
-await cap("Quota gates, caps, timeouts: one validated key each. Ask Claude, or click.");
-await wait(1100);
-await gate.click({ clickCount: 3, force: true });
-await page.keyboard.type("30", { delay: 110 });
-await page.keyboard.press("Tab");
-await wait(2700); await mark("settings");
-
-// 7. end card
+// 8. end card
 await cap("");
 await page.evaluate(() => window.__end());
 await wait(3400); await mark("end");
@@ -158,7 +171,7 @@ if (!SHOTS) {
   console.log(`frames: ${frames.length}, span ${(frames.at(-1).t - frames[0].t).toFixed(1)}s`);
 }
 // put the demo setting values back
-for (const key of ["gemini.std", "gates.gemini_min_5h_pct"]) {
+for (const key of ["gemini.std"]) {
   await fetch(new globalThis.URL("/api/config/reset", URL), { method: "POST", body: JSON.stringify({ key }) }).catch(() => {});
 }
 await browser.close();
