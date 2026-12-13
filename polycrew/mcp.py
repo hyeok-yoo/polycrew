@@ -153,15 +153,15 @@ TOOLS: list[dict[str, Any]] = [
          "key": {"type": "string", "description": "Dotted key, e.g. gates.gemini_min_5h_pct or gemini.std."},
          "value": {"description": "New value for set (number, bool, string, or array for list settings)."}}}},
     {"name": "crew_sync", "description": (
-        "Shared instructions across agents (Claude Code, Antigravity, OpenCode). action=status shows each agent's "
-        "file state (in-sync / edited / stale / conflict); sync carries the one edited side to the others; "
-        "use=<source|agent> resolves a conflict by keeping that side. Put agent-specific text in "
-        "<!-- only: claude --> ... <!-- /only --> blocks of the shared source."),
+        "Shared instructions: one AGENTS.md (default ~/.agents/AGENTS.md) that every connected agent reads. "
+        "action=status shows how each agent is connected (linked / copy / own file / missing); action=plan shows what "
+        "connecting would change, without changing it. Connecting is the user's to approve (dashboard setup or "
+        "`polycrew sync apply`). sync keeps copies current where links are not allowed; use=<source|agent> "
+        "resolves a conflict between a copy and the shared file. Text for one agent only goes in that agent's own "
+        "file (CLAUDE.md, GEMINI.md)."),
      "inputSchema": {"type": "object", "properties": {
-         "action": {"type": "string", "enum": ["status", "sync"], "default": "status"},
-         "use": {"type": "string", "enum": ["source", "claude", "antigravity", "opencode"]},
-         "adopt": {"type": "array", "items": {"type": "string", "enum": ["claude", "antigravity", "opencode"]},
-                   "description": "Take over these agents' existing unmanaged files (backed up first). Only when the user agrees."},
+         "action": {"type": "string", "enum": ["status", "plan", "sync"], "default": "status"},
+         "use": {"type": "string", "enum": ["source", "claude", "antigravity", "codex", "opencode"]},
          "dry_run": {"type": "boolean", "default": False}}}},
     {"name": "crew_memory", "description": (
         "Shared memory with your other agents: one note per topic. list = index; read name -> body + sha; "
@@ -251,7 +251,9 @@ def call_tool(name: str, a: dict[str, Any]) -> Any:
         from . import sync
         if (a.get("action") or "status") == "status":
             return sync.status()
-        return sync.sync(use=a.get("use"), adopt=a.get("adopt"), dry_run=bool(a.get("dry_run")))
+        if a.get("action") == "plan":
+            return sync.plan()
+        return sync.sync(use=a.get("use"), dry_run=bool(a.get("dry_run")))
     ensure_daemon()
     if name == "crew_ask":
         a = dict(a)
@@ -313,6 +315,20 @@ def _send(obj: dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
+def _lead_instructions() -> dict[str, str]:
+    """Codex has no polycrew SessionStart hook, so its shared-memory index rides on the MCP handshake instead."""
+    if LEAD != "codex":
+        return {}
+    try:
+        from . import memory
+        if memory.config()["enabled"]:
+            text = memory.index_text("codex")
+            return {"instructions": text} if text else {}
+    except Exception:
+        pass
+    return {}
+
+
 def serve(lead: str = "claude") -> int:
     global LEAD
     LEAD = lead if lead in LEAD_NAME else "claude"
@@ -333,7 +349,7 @@ def serve(lead: str = "claude") -> int:
                 _send({"jsonrpc": "2.0", "id": rid, "result": {
                     "protocolVersion": v if v in VERSIONS else "2025-06-18",
                     "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": "polycrew", "version": __version__}}})
+                    "serverInfo": {"name": "polycrew", "version": __version__}, **_lead_instructions()}})
             elif method == "ping":
                 _send({"jsonrpc": "2.0", "id": rid, "result": {}})
             elif method == "tools/list":

@@ -218,8 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise PolycrewError(str(exc)) from None
         if r == "/api/sync":
             try:
-                return sync.sync(use=(str(b["use"]) if b.get("use") else None),
-                                 adopt=[str(x) for x in (b.get("adopt") or [])])
+                return sync.sync(use=(str(b["use"]) if b.get("use") else None))
             except sync.SyncError as exc:
                 raise PolycrewError(str(exc)) from None
         if r == "/api/changes/reviewed":

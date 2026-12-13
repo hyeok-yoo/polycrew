@@ -61,13 +61,12 @@ def main(argv: list[str] | None = None) -> int:
     cf.add_argument("action", nargs="?", default="show", choices=["show", "set", "reset", "json"])
     cf.add_argument("key", nargs="?")
     cf.add_argument("value", nargs="?")
-    sy = sub.add_parser("sync", help="shared instructions: polycrew sync [status|init --from AGENT] [--use SIDE] [--dry-run]")
-    sy.add_argument("action", nargs="?", default="run", choices=["run", "status", "init"])
-    sy.add_argument("--from", dest="from_agent", choices=["claude", "antigravity", "opencode"])
-    sy.add_argument("--use", choices=["source", "claude", "antigravity", "opencode"])
-    sy.add_argument("--adopt", action="append", default=[], choices=["claude", "antigravity", "opencode"],
-                    help="take over an existing file polycrew has not managed (backed up first)")
-    sy.add_argument("--force", action="store_true")
+    sy = sub.add_parser("sync", help="shared instructions: polycrew sync [status|plan|apply] [--use SIDE] [--dry-run]")
+    sy.add_argument("action", nargs="?", default="run", choices=["run", "status", "plan", "apply"])
+    sy.add_argument("--agents", help="comma-separated agents to connect (plan/apply; default: installed ones but opencode)")
+    sy.add_argument("--replace", action="append", default=[], choices=["claude", "antigravity", "codex", "opencode"],
+                    help="back up this agent's own instruction file and connect it to the shared one (plan/apply)")
+    sy.add_argument("--use", choices=["source", "claude", "antigravity", "codex", "opencode"])
     sy.add_argument("--dry-run", action="store_true")
     sy.add_argument("--quiet", action="store_true")
     me = sub.add_parser("memory", help="shared memory: polycrew memory [list|read NAME|search TEXT]")
@@ -332,13 +331,18 @@ def _sync_cmd(args: argparse.Namespace) -> int:
         if args.action == "status":
             _print(sync.status())
             return 0
-        if args.action == "init":
-            if not args.from_agent:
-                print("polycrew sync init --from claude|antigravity|opencode", file=sys.stderr)
-                return 2
-            _print(sync.init(args.from_agent, force=args.force))
+        if args.action in ("plan", "apply"):
+            agents = [a.strip() for a in args.agents.split(",")] if args.agents else None
+            choices = {a: "replace" for a in args.replace} or None
+            pl = sync.plan(agents, choices)
+            print("\n".join(sync.describe_plan(pl)))
+            if args.action == "plan" or args.dry_run:
+                return 0
+            r = sync.apply(agents, choices)
+            for d in r["done"]:
+                print(f"done: {d.get('agent')} {d.get('how')} {d.get('path', '')}" + (f" (backup {d['backup']})" if d.get("backup") else ""))
             return 0
-        r = sync.sync(use=args.use, adopt=args.adopt, dry_run=args.dry_run)
+        r = sync.sync(use=args.use, dry_run=args.dry_run)
     except sync.SyncError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -361,6 +365,9 @@ def _brief(lead: str = "claude") -> int:
         elif r.get("conflict"):
             notes.append(f"Shared instructions were edited in {', '.join(r['conflict'])} at once; nothing was "
                          "overwritten. Tell the user and ask which side to keep (crew_sync use=...).")
+        elif r.get("migrate"):
+            notes.append("Polycrew now shares instructions through one AGENTS.md (default ~/.agents/AGENTS.md) and has "
+                         "paused its old copy. Tell the user once that the dashboard's setup finishes the move.")
         elif r.get("changed"):
             notes.append(f"Shared instructions updated from {r.get('from') or 'source'} "
                          f"({', '.join(c['side'] for c in r['changed'])}); changes apply from the next session.")

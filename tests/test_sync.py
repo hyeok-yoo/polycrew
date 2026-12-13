@@ -1,298 +1,312 @@
-"""Tests for shared instruction rendering and syncing."""
+"""Shared instructions: one AGENTS.md, each agent connected the way it reads instructions.
+
+Every test runs in a temporary home (HOME, USERPROFILE and CODEX_HOME point into it), so the real ~ is never
+read or written. test_real_home_untouched checks that, too.
+"""
 
 import os
 import pathlib
-import re
 import shutil
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("POLYCREW_HOME", tempfile.mkdtemp(prefix="polycrew-test-"))
 
-from polycrew import sync, util  # noqa: E402
+from polycrew import setup, sync, util  # noqa: E402
 
-SRC = (
-    "Shared intro line.\n"
-    "<!-- only: claude -->\n"
-    "Claude-only guidance.\n"
-    "<!-- /only -->\n"
-    "Common middle line.\n"
-    "<!-- only: antigravity, opencode -->\n"
-    "Other agents guidance.\n"
-    "<!-- /only -->\n"
-    "Shared outro line.\n"
-)
+REAL_HOME = pathlib.Path.home()
+REAL_FILES = [REAL_HOME / ".claude" / "CLAUDE.md", REAL_HOME / ".agents" / "AGENTS.md",
+              REAL_HOME / ".codex" / "AGENTS.md", REAL_HOME / ".config" / "opencode" / "AGENTS.md"]
 
 
-class SyncTest(unittest.TestCase):
+def _stamp():
+    out = {}
+    for p in REAL_FILES:
+        try:
+            st = p.lstat()
+            out[str(p)] = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            out[str(p)] = None
+    return out
+
+
+REAL_BEFORE = _stamp()
+
+
+class HomeCase(unittest.TestCase):
+    """A fake home with no agents installed unless a test adds them."""
+
     def setUp(self):
-        self.tmp = pathlib.Path(tempfile.mkdtemp())
-        self.home = pathlib.Path(os.environ["POLYCREW_HOME"])
-        self.paths = {
-            "claude": self.tmp / "claude" / "CLAUDE.md",
-            "antigravity": self.tmp / "agy" / "rules.md",
-            "opencode": self.tmp / "oc" / "AGENTS.md",
-        }
-        self.write_policy(instructions=True, targets=list(sync.AGENTS))
-        shutil.rmtree(self.home / "shared", ignore_errors=True)
+        self.data = pathlib.Path(os.environ["POLYCREW_HOME"])
+        shutil.rmtree(self.data / "shared", ignore_errors=True)
+        util.policy_path().unlink(missing_ok=True)
+        self.h = pathlib.Path(tempfile.mkdtemp(prefix="polycrew-home-"))
+        env = {"HOME": str(self.h), "USERPROFILE": str(self.h), "CODEX_HOME": ""}
+        self.env = mock.patch.dict(os.environ, env)
+        self.env.start()
+        self.which = mock.patch("polycrew.sync.shutil.which", return_value=None)
+        self.which.start()
+        self.assertEqual(pathlib.Path.home(), self.h)
+        self.policy(instructions=True, targets=["claude", "antigravity", "codex"])
 
-    def write_policy(self, instructions=True, targets=None):
-        if targets is None:
-            targets = list(sync.AGENTS)
-        util.write_json(self.home / "policy.json", {"sharing": {
-            "instructions": instructions,
-            "instruction_targets": targets,
-            "paths": {a: str(p) for a, p in self.paths.items()},
-        }})
+    def tearDown(self):
+        self.which.stop()
+        self.env.stop()
+        shutil.rmtree(self.h, ignore_errors=True)
 
-    def write_source(self, text):
-        p = sync.source_path()
+    # helpers
+    def policy(self, instructions=True, targets=None, **extra):
+        util.write_json(util.policy_path(), {"sharing": {"instructions": instructions,
+                                                         "instruction_targets": targets or [], **extra}})
+
+    def put(self, rel, text):
+        p = self.h / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")
         return p
 
-    def append(self, path, text):
-        with path.open("a", encoding="utf-8", newline="") as fh:
-            fh.write(text)
+    def install(self, *agents):
+        dirs = {"claude": ".claude", "antigravity": ".gemini/antigravity", "codex": ".codex", "opencode": ".config/opencode"}
+        for a in agents:
+            (self.h / dirs[a]).mkdir(parents=True, exist_ok=True)
 
-    def test_render_only_blocks_and_frontmatter(self):
-        src = "Intro.\n<!-- only: claude -->X<!-- /only -->\nEnd.\n"
-        claude = sync.render(src, "claude")
-        self.assertIn("X", claude)
-        self.assertIn("<!-- only: claude -->X<!-- /only -->", claude)
-        self.assertNotIn("polycrew:hidden", claude)
+    def src(self):
+        return self.h / ".agents" / "AGENTS.md"
 
-        oc = sync.render(src, "opencode")
-        self.assertRegex(oc, r"<!-- polycrew:hidden 0 .*-->")
-        self.assertNotIn("<!-- only: claude -->X<!-- /only -->", oc)
+    def actions(self, pl):
+        return {s["agent"]: s["action"] for s in pl["steps"]}
 
-        agy = sync.render(src, "antigravity")
-        self.assertTrue(agy.startswith("---\ntrigger: always_on\n---"))
+    def backups(self):
+        d = self.data / "shared" / "backups"
+        return sorted(x.name for x in d.rglob("*") if x.is_file()) if d.exists() else []
 
-    def test_unrender_roundtrip_all_agents(self):
-        for agent in sync.AGENTS:
-            with self.subTest(agent=agent):
-                self.assertEqual(sync.unrender(sync.render(SRC, agent), SRC, agent), SRC)
 
-    def test_unrender_appends_hidden_block_when_placeholder_deleted(self):
-        rendered = sync.render(SRC, "opencode")
-        placeholder = re.search(r"<!-- polycrew:hidden 0 .*?-->\n", rendered).group(0)
-        edited = rendered.replace(placeholder, "")
-        out = sync.unrender(edited, SRC, "opencode")
-        self.assertIn("<!-- only: claude -->", out)
-        self.assertIn("Claude-only guidance.", out)
-        self.assertIn("Other agents guidance.", out)
+class EmptyHome(HomeCase):
+    def test_nothing_installed_plan_only_creates_the_file(self):
+        pl = sync.plan()
+        self.assertFalse(pl["source"]["exists"])
+        self.assertEqual(pl["targets"], [])
+        self.assertEqual(self.actions(pl), {"source": "create"})
+        self.assertFalse(self.src().exists())  # plan never writes
 
-    def test_init_from_claude_and_force(self):
-        self.paths["claude"].parent.mkdir(parents=True, exist_ok=True)
-        self.paths["claude"].write_text("Existing Claude instructions.\n", encoding="utf-8")
-        res = sync.init(from_agent="claude")
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["from"], "claude")
-        self.assertTrue(sync.source_path().exists())
-        self.assertIn("Existing Claude instructions.", sync.source_path().read_text(encoding="utf-8"))
-        with self.assertRaises(sync.SyncError):
-            sync.init(from_agent="claude")
-        self.assertTrue(sync.init(from_agent="claude", force=True)["ok"])
+    def test_fresh_agents_get_connected(self):
+        self.install("claude", "antigravity", "codex", "opencode")
+        pl = sync.plan()
+        self.assertEqual(pl["targets"], ["claude", "antigravity", "codex"])  # OpenCode only when picked
+        self.assertEqual(self.actions(pl), {"source": "create", "claude": "import", "antigravity": "link", "codex": "link"})
+        r = sync.apply()
+        self.assertTrue(self.src().exists())
+        self.assertEqual((self.h / ".claude/CLAUDE.md").read_text(encoding="utf-8"), "@~/.agents/AGENTS.md\n")
+        for rel in (".gemini/config/plugins/polycrew-rules/rules/AGENTS.md", ".codex/AGENTS.md"):
+            p = self.h / rel
+            self.assertTrue(p.exists(), rel)
+            self.src().write_text("new rule\n", encoding="utf-8")
+            if p.is_symlink():
+                self.assertEqual(p.read_text(encoding="utf-8"), "new rule\n")
+        self.assertTrue((self.h / ".gemini/config/plugins/polycrew-rules/plugin.json").exists())
+        self.assertFalse((self.h / ".config/opencode/AGENTS.md").exists())
+        self.assertEqual(self.backups(), [])  # nothing existed, so nothing to back up
+        self.assertEqual({d["agent"] for d in r["done"]}, {"source", "claude", "antigravity", "codex"})
 
-    def test_first_sync_writes_all_targets_and_backs_up_unmanaged(self):
-        self.write_source(SRC)
-        sync._save_state({"targets": {}, "adopt_all": True})  # what init() leaves behind
-        self.paths["opencode"].parent.mkdir(parents=True, exist_ok=True)
-        self.paths["opencode"].write_text("Pre-existing OpenCode file.\n", encoding="utf-8")
 
-        res = sync.sync()
-        self.assertTrue(res["ok"])
-        for agent in sync.AGENTS:
-            self.assertTrue(self.paths[agent].exists(), agent)
-            self.assertIn("Shared intro line.", self.paths[agent].read_text(encoding="utf-8"))
+class ClaudeOnly(HomeCase):
+    TEXT = "# My rules\nAnswer briefly.\n"
 
-        self.assertEqual(list(self.paths["opencode"].parent.glob("*.polycrew-*")), [])  # nothing left next to it
-        baks = list((sync.shared_dir() / "backups").glob("*-opencode.md"))
-        self.assertEqual(len(baks), 1)
-        self.assertIn("Pre-existing OpenCode file.", baks[0].read_text(encoding="utf-8"))
+    def test_claude_text_becomes_the_shared_file(self):
+        self.install("claude", "codex")
+        self.put(".claude/CLAUDE.md", self.TEXT)
+        pl = sync.plan()
+        self.assertEqual(pl["source"]["from"], "claude")
+        self.assertEqual(self.actions(pl), {"source": "create", "claude": "wrap", "codex": "link"})
+        sync.apply()
+        self.assertEqual(self.src().read_text(encoding="utf-8"), self.TEXT)
+        self.assertEqual((self.h / ".claude/CLAUDE.md").read_text(encoding="utf-8"), "@~/.agents/AGENTS.md\n")
+        self.assertEqual(len([b for b in self.backups() if "claude" in b]), 1)  # the old CLAUDE.md is kept
+        self.assertEqual(sync.detect("claude")["state"], "linked")
 
-    def test_edit_antigravity_propagates_from_target(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
+    def test_existing_shared_file_claude_keeps_its_text_and_gets_one_line(self):
+        self.install("claude")
+        self.put(".agents/AGENTS.md", "shared\n")
+        self.put(".claude/CLAUDE.md", self.TEXT)
+        self.assertEqual(self.actions(sync.plan()), {"claude": "import"})
+        sync.apply()
+        self.assertEqual((self.h / ".claude/CLAUDE.md").read_text(encoding="utf-8"),
+                         "@~/.agents/AGENTS.md\n\n" + self.TEXT)
 
-        line = "Added by Antigravity.\n"
-        self.append(self.paths["antigravity"], line)
-        res = sync.sync()
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["from"], "antigravity")
 
-        src_after = sync.source_path().read_text(encoding="utf-8")
-        self.assertIn(line.strip(), src_after)
-        self.assertIn("<!-- only: claude -->", src_after)
-        self.assertIn("Claude-only guidance.", src_after)
-        for agent in ("claude", "opencode"):
-            self.assertIn(line.strip(), self.paths[agent].read_text(encoding="utf-8"))
+class UserLikeHome(HomeCase):
+    """The maintainer's layout: a CLAUDE.md wrapper, the user's own Antigravity plugin linking the file, empty Codex file."""
 
-    def test_edit_source_propagates_to_all_targets(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
+    WRAP = "@~/.agents/AGENTS.md\n\n## Claude only\n- no trailers upstream\n"
 
-        line = "Added to the source.\n"
-        self.append(sync.source_path(), line)
-        res = sync.sync()
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["from"], "source")
-        for agent in sync.AGENTS:
-            self.assertIn(line.strip(), self.paths[agent].read_text(encoding="utf-8"))
+    def setUp(self):
+        super().setUp()
+        self.install("claude", "antigravity", "codex", "opencode")
+        self.put(".agents/AGENTS.md", "# Shared\nbe direct\n")
+        self.put(".claude/CLAUDE.md", self.WRAP)
+        rules = self.h / ".gemini/config/plugins/core-sync/rules"
+        rules.mkdir(parents=True)
+        os.symlink(self.src(), rules / "AGENTS.md")
+        self.put(".gemini/GEMINI.md", "Antigravity only line\n")
+        self.put(".codex/AGENTS.md", "")
+        old = self.put(".polycrew-data-placeholder", "")  # noqa: F841
+        sync.shared_dir()
+        (self.data / "shared" / "instructions.md").write_text("old 7k copy\n", encoding="utf-8")
+        util.write_json(self.data / "shared" / "state.json", {"targets": {"claude": {"path": "x"}}, "held": {"side": "claude"}})
+        self.before = {p: (p.lstat().st_mtime_ns, p.read_bytes() if not p.is_symlink() else os.readlink(p))
+                       for p in (self.h / ".claude/CLAUDE.md", rules / "AGENTS.md", self.h / ".gemini/GEMINI.md", self.src())}
 
-    def test_conflict_then_resolve_with_use(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
-
-        before_src = sync.source_path().read_text(encoding="utf-8")
-        self.append(self.paths["claude"], "Claude edit.\n")
-        self.append(self.paths["opencode"], "OpenCode edit.\n")
-        edited = {a: self.paths[a].read_text(encoding="utf-8") for a in sync.AGENTS}
-
-        res = sync.sync()
-        self.assertFalse(res["ok"])
-        self.assertEqual(res["conflict"], ["claude", "opencode"])
-        self.assertEqual(sync.source_path().read_text(encoding="utf-8"), before_src)
-        for agent in sync.AGENTS:
-            self.assertEqual(self.paths[agent].read_text(encoding="utf-8"), edited[agent])
-
-        res2 = sync.sync(use="claude")
-        self.assertTrue(res2["ok"])
-        self.assertEqual(res2["from"], "claude")
-        oc = self.paths["opencode"].read_text(encoding="utf-8")
-        self.assertIn("Claude edit.", oc)
-        self.assertNotIn("OpenCode edit.", oc)
-
-    def test_disabled_sharing_writes_nothing(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
-        before_src = sync.source_path().read_text(encoding="utf-8")
-        before = {a: self.paths[a].read_text(encoding="utf-8") for a in sync.AGENTS}
-
-        self.write_policy(instructions=False)
-        res = sync.sync()
-        self.assertTrue(res["ok"])
-        self.assertFalse(res["enabled"])
-        self.assertEqual(res["changed"], [])
-        self.assertEqual(sync.source_path().read_text(encoding="utf-8"), before_src)
-        for agent in sync.AGENTS:
-            self.assertEqual(self.paths[agent].read_text(encoding="utf-8"), before[agent])
-
-    def test_status_states(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
-        states = {row["agent"]: row["state"] for row in sync.status()["targets"]}
-        for agent in sync.AGENTS:
-            self.assertEqual(states[agent], "in-sync", agent)
-
-        self.append(self.paths["antigravity"], "Fresh edit.\n")
-        states = {row["agent"]: row["state"] for row in sync.status()["targets"]}
-        self.assertEqual(states["antigravity"], "edited")
-
-        self.write_policy(targets=["claude", "antigravity"])
-        states = {row["agent"]: row["state"] for row in sync.status()["targets"]}
-        self.assertEqual(states["opencode"], "off")
-
-    def test_crlf_and_bom_target_edit_is_noop(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
-        before_src = sync.source_path().read_text(encoding="utf-8")
-
-        p = self.paths["opencode"]
-        text = p.read_text(encoding="utf-8")
-        p.write_text("\ufeff" + text.replace("\n", "\r\n"), encoding="utf-8", newline="")
-
-        res = sync.sync()
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["changed"], [])
-        self.assertEqual(sync.source_path().read_text(encoding="utf-8"), before_src)
-
-    # ---- regressions from the cross-model review
-
-    def synced(self):
-        self.write_source(SRC)
-        self.assertTrue(sync.sync()["ok"])
-
-    def test_editing_a_visible_only_block_does_not_resurrect_it(self):
-        self.synced()
-        p = self.paths["claude"]
-        p.write_text(p.read_text(encoding="utf-8").replace("Claude-only guidance.", "Changed guidance."), encoding="utf-8")
-        self.assertTrue(sync.sync()["ok"])
-        src = sync.source_path().read_text(encoding="utf-8")
-        self.assertIn("Changed guidance.", src)
-        self.assertNotIn("Claude-only guidance.", src)
-        self.assertIn("Other agents guidance.", src)
-
-    def test_use_resolves_against_the_render_base_not_the_edited_source(self):
-        self.synced()
-        # source drops the claude block (shifts block indexes) while claude's file is edited too
-        self.write_source(SRC.replace("<!-- only: claude -->\nClaude-only guidance.\n<!-- /only -->\n", ""))
-        self.append(self.paths["claude"], "Claude edit.\n")
-        self.assertFalse(sync.sync()["ok"])
-        self.assertTrue(sync.sync(use="claude")["ok"])
-        src = sync.source_path().read_text(encoding="utf-8")
-        self.assertIn("Other agents guidance.", src)  # the hidden block survived the index shift
-        self.assertIn("Claude edit.", src)
-
-    def test_big_deletion_is_held_until_confirmed(self):
-        self.synced()
-        before = self.paths["opencode"].read_text(encoding="utf-8")
-        self.paths["antigravity"].write_text("", encoding="utf-8")
+    def test_old_setup_writes_nothing_until_approved(self):
         r = sync.sync()
-        self.assertFalse(r["ok"])
-        self.assertEqual(r["held"]["side"], "antigravity")
-        self.assertEqual(self.paths["opencode"].read_text(encoding="utf-8"), before)
-        self.assertTrue(sync.sync(use="antigravity")["ok"])
+        self.assertTrue(r["migrate"])
+        self.assertEqual(r["changed"], [])
+        self.assertTrue((self.data / "shared" / "instructions.md").exists())
 
-    def test_later_unmanaged_file_is_not_taken_over_without_adopt(self):
-        self.write_policy(targets=["claude"])
-        self.synced()
-        self.paths["opencode"].parent.mkdir(parents=True, exist_ok=True)
-        self.paths["opencode"].write_text("My own OpenCode rules.\n", encoding="utf-8")
-        self.write_policy(targets=["claude", "opencode"])
+    def test_plan_recognises_existing_connections(self):
+        pl = sync.plan()
+        self.assertEqual(self.actions(pl), {"claude": "keep", "antigravity": "keep", "codex": "link", "polycrew": "retire"})
+        rows = {r["agent"]: r for r in pl["agents"]}
+        self.assertEqual(rows["antigravity"]["path"], "~/.gemini/config/plugins/core-sync/rules/AGENTS.md")
+        self.assertEqual(rows["claude"]["how"], "import")
+
+    def test_apply_touches_only_codex_and_the_old_copy(self):
+        sync.apply()
+        for p, (mt, content) in self.before.items():
+            self.assertEqual(p.lstat().st_mtime_ns, mt, p)
+            self.assertEqual(p.read_bytes() if not p.is_symlink() else os.readlink(p), content, p)
+        self.assertFalse((self.h / ".gemini/config/plugins/polycrew-rules").exists())  # no second Antigravity copy
+        self.assertEqual(sync.detect("codex")["state"], "linked")
+        self.assertFalse((self.data / "shared" / "instructions.md").exists())
+        legacy = sorted((self.data / "shared" / "backups" / "legacy").iterdir())
+        self.assertEqual(len(legacy), 2)
+        self.assertIn("old 7k copy", "".join(p.read_text(encoding="utf-8") for p in legacy))
+        self.assertTrue(any("codex" in b for b in self.backups()))  # the empty Codex file, too
+        self.assertEqual(sync.sync()["changed"], [])
+        self.assertEqual(self.actions(sync.plan()), {"claude": "keep", "antigravity": "keep", "codex": "keep"})
+
+
+class Conflicts(HomeCase):
+    def setUp(self):
+        super().setUp()
+        self.install("claude", "codex", "opencode")
+        self.put(".agents/AGENTS.md", "shared\n")
+        self.put(".codex/AGENTS.md", "codex's own rules\n")
+        self.put(".config/opencode/AGENTS.md", "same? no\n")
+
+    def test_own_file_is_kept_unless_replace_is_picked(self):
+        pl = sync.plan()
+        self.assertEqual(self.actions(pl)["codex"], "keep")
+        sync.apply()
+        self.assertEqual((self.h / ".codex/AGENTS.md").read_text(encoding="utf-8"), "codex's own rules\n")
+        self.assertEqual(sync.detect("codex")["state"], "own")
+
+    def test_replace_backs_up_first(self):
+        sync.apply(["codex"], {"codex": "replace"})
+        self.assertEqual(sync.detect("codex")["state"], "linked")
+        bak = [b for b in self.backups() if "codex" in b]
+        self.assertEqual(len(bak), 1)
+        self.assertEqual((self.data / "shared" / "backups" / bak[0]).read_text(encoding="utf-8"), "codex's own rules\n")
+
+    def test_a_link_elsewhere_is_reported_not_fixed(self):
+        other = self.put("elsewhere.md", "x\n")
+        (self.h / ".codex/AGENTS.md").unlink()
+        os.symlink(other, self.h / ".codex/AGENTS.md")
+        self.assertEqual(sync.detect("codex")["state"], "broken")
+        sync.apply(["codex"])
+        self.assertTrue(_same(self.h / ".codex/AGENTS.md", other))
+
+    def test_setup_quick_keeps_own_files_out_of_targets(self):
+        r = setup.apply({"quick": True})
+        self.assertTrue(r["ok"])
+        s = util.read_json(util.policy_path())["sharing"]
+        self.assertEqual(s["instruction_targets"], ["claude"])
+        self.assertTrue(s["instructions"] and s["memory"])
+
+
+def _same(a, b):
+    return os.path.realpath(a) == os.path.realpath(b)
+
+
+class Copies(HomeCase):
+    """Where Windows refuses symbolic links, copies stand in and are kept current."""
+
+    def setUp(self):
+        super().setUp()
+        self.install("codex")
+        self.put(".agents/AGENTS.md", "line one\nline two\nline three\n")
+        self.nolink = mock.patch("polycrew.sync.os.symlink", side_effect=OSError(1314, "privilege not held"))
+        self.nolink.start()
+        sync.apply(["codex"])
+        self.policy(instructions=True, targets=["codex"])
+        self.copy = self.h / ".codex/AGENTS.md"
+
+    def tearDown(self):
+        self.nolink.stop()
+        super().tearDown()
+
+    def test_copy_written(self):
+        self.assertFalse(self.copy.is_symlink())
+        self.assertEqual(self.copy.read_text(encoding="utf-8"), self.src().read_text(encoding="utf-8"))
+        self.assertEqual(sync.detect("codex")["state"], "copy")
+
+    def test_shared_change_reaches_the_copy(self):
+        self.src().write_text("line one\nline two\nline three\nline four\n", encoding="utf-8")
+        self.assertEqual(sync.detect("codex")["state"], "copy-stale")
         r = sync.sync()
-        self.assertEqual([s["side"] for s in r["skipped"]], ["opencode"])
-        self.assertEqual(self.paths["opencode"].read_text(encoding="utf-8"), "My own OpenCode rules.\n")
-        self.assertTrue(sync.sync(adopt=["opencode"])["ok"])
-        self.assertIn("Shared intro line.", self.paths["opencode"].read_text(encoding="utf-8"))
+        self.assertEqual([c["side"] for c in r["changed"]], ["codex"])
+        self.assertIn("line four", self.copy.read_text(encoding="utf-8"))
 
-    def test_bad_blocks_are_refused(self):
-        bad_sources = (
-            "<!-- only: claude -->\nx\n",
-            "<!-- only: claude -->\n<!-- only: opencode -->\n<!-- /only -->\n<!-- /only -->\n",
-            "<!-- only: Claude, gpt -->\nx\n<!-- /only -->\n",
-            "x\n<!-- /only -->\n",
-        )
-        for bad in bad_sources:
+    def test_copy_edit_goes_back_to_the_shared_file(self):
+        self.copy.write_text("line one\nline two\nline three\nfrom codex\n", encoding="utf-8")
+        r = sync.sync()
+        self.assertEqual(r["from"], "codex")
+        self.assertIn("from codex", self.src().read_text(encoding="utf-8"))
+
+    def test_both_edited_is_a_conflict(self):
+        time.sleep(0.01)
+        self.copy.write_text("line one\ncopy side\n", encoding="utf-8")
+        self.src().write_text("line one\nshared side\nline three\n", encoding="utf-8")
+        r = sync.sync()
+        self.assertEqual(r["conflict"], ["codex", "source"])
+        self.assertIn("copy side", self.copy.read_text(encoding="utf-8"))
+        self.assertIn("shared side", self.src().read_text(encoding="utf-8"))
+        sync.sync(use="source")
+        self.assertIn("shared side", self.copy.read_text(encoding="utf-8"))
+
+    def test_big_deletion_in_a_copy_is_held(self):
+        self.copy.write_text("x\n", encoding="utf-8")
+        r = sync.sync()
+        self.assertEqual(r["held"]["side"], "codex")
+        self.assertIn("line two", self.src().read_text(encoding="utf-8"))
+
+
+class OnlyBlocks(HomeCase):
+    def test_hidden_block_means_a_copy(self):
+        self.install("codex", "opencode")
+        self.put(".agents/AGENTS.md", "all\n<!-- only: opencode -->\nsecret-oc-line\n<!-- /only -->\n")
+        pl = sync.plan(["codex", "opencode"])
+        steps = {s["agent"]: s for s in pl["steps"]}
+        self.assertTrue(steps["codex"].get("copy"))
+        self.assertFalse(steps["opencode"].get("copy"))
+        sync.apply(["codex", "opencode"])
+        self.assertNotIn("secret-oc-line", (self.h / ".codex/AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("secret-oc-line", (self.h / ".config/opencode/AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_validate(self):
+        for bad in ("<!-- only: claude -->\nx\n", "<!-- only: nobody -->x<!-- /only -->", "<!-- only claude -->x<!-- /only -->"):
             with self.subTest(bad=bad), self.assertRaises(sync.SyncError):
                 sync.validate(bad)
-        sync.validate("<!-- only: Claude -->\nx\n<!-- /only -->\n")  # case-insensitive names are fine
 
-    def test_use_does_nothing_while_sharing_is_off(self):
-        self.synced()
-        self.append(self.paths["claude"], "Claude edit.\n")
-        self.write_policy(instructions=False)
-        self.assertFalse(sync.sync(use="claude")["enabled"])
-        self.assertNotIn("Claude edit.", self.paths["opencode"].read_text(encoding="utf-8"))
 
-    def test_init_force_forgets_old_renders(self):
-        self.paths["claude"].parent.mkdir(parents=True, exist_ok=True)
-        self.paths["claude"].write_text(SRC, encoding="utf-8")
-        sync.init("claude")
-        self.assertTrue(sync.sync()["ok"])
-        self.append(self.paths["opencode"], "Stale opencode edit.\n")
-        sync.init("claude", force=True)
-        self.assertTrue(sync.sync()["ok"])
-        self.assertNotIn("Stale opencode edit.", sync.source_path().read_text(encoding="utf-8"))
-        self.assertNotIn("Stale opencode edit.", self.paths["opencode"].read_text(encoding="utf-8"))
+class RealHome(unittest.TestCase):
+    def test_real_home_untouched(self):
+        self.assertEqual(_stamp(), REAL_BEFORE)
 
-    def test_header_removed_by_hand_keeps_leading_rule(self):
-        text = "---\nnot frontmatter\n---\nbody\n"
-        self.assertEqual(sync.strip_header(text), text)
 
 if __name__ == "__main__":
     unittest.main()

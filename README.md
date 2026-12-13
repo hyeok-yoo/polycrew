@@ -1,16 +1,18 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Running out of AI usage? Hand the long reading and checking to another AI, on the subscriptions you already have. A real job: Gemini read 265k tokens of Claude's changes and found 14 real bugs while Claude used 5k tokens." width="100%">
+  <img src="docs/banner.png" alt="Many AIs, one set of rules. Claude, Gemini and Codex read the same rules file and the same notes, and hand each other the big jobs. Example: a rule set in Claude Code is followed by Codex the next day." width="100%">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
 
-<h3 align="center">One AI doing everything runs out of usage fast.<br>Hand the long reading and checking to another AI, on the subscriptions you already have.</h3>
+<h3 align="center">Many AIs, one set of rules and one memory.<br>Claude, Gemini and Codex read the same rules file and the same notes, and hand each other the big jobs.</h3>
 
 #### What it does
 
-- Say "have Gemini read the logs folder and tell me why last night's run failed." Gemini reads it all on its own usage and hands back only the answer. Claude's usage covers little more than reading that answer.
-- When code changes, an AI from another company checks it once more. It catches what the same AI would miss on a second look.
-- Works whether Claude, Gemini (Antigravity) or Codex is your main AI. Your main one hands work to the others.
+- Your rules live in one file (`~/.agents/AGENTS.md`). Claude Code, Antigravity and Codex all read it, so a change in one place reaches every one of them. Your existing `CLAUDE.md` only gets one line at the top.
+- Notes about you and your projects live in one folder that all your AIs read and write. A note Claude saves, Gemini and Codex can read too.
+- Long reading and checking goes to another AI. Say "have Gemini read the logs folder and tell me why last night's run failed": Gemini reads it on its own usage and hands back only the answer. When code changes, an AI from another company checks it once more.
+
+On first run it shows the AIs and rules files it found on this PC and connects them with one button. Every file it changes is backed up first.
 
 If two of Claude Code, Antigravity and Codex are already installed, there are no API keys and no extra fees. [How to install](#quick-start)
 
@@ -39,7 +41,9 @@ If two of Claude Code, Antigravity and Codex are already installed, there are no
 
 ## Why
 
-I use Claude Code all day, and two things kept bothering me.
+Use more than one AI and you end up writing the same rules into `CLAUDE.md`, Antigravity's rules and Codex's `AGENTS.md`, and fixing all three every time. What you told one of them, the others never hear. So Polycrew has every AI read one rules file and share one notes folder.
+
+And using Claude Code all day, two more things kept bothering me.
 
 The first is blind spots. When Claude reviews a plan or a diff it wrote itself, it tends to miss the same things it missed while writing it. A model from another company, trained differently, misses different things. Gemini in Antigravity is a good second reader, and it sees long files whole.
 
@@ -50,29 +54,37 @@ Wiring them in was easy. Two problems remained.
 1. Every hand-off has a fixed cost: the peer re-reads context, a new conversation takes about a minute, and Claude still has to write the request and check the answer. Some hand-offs cost more than they save, and I had no way to tell which.
 2. Peer model names were hard-coded, so each new model meant editing config by hand.
 
-| | Plain delegation | Polycrew |
+| | On their own | Polycrew |
 |---|---|---|
+| Rules | Written and fixed per AI | One file every AI reads |
+| Memory | Only the AI you told knows | One notes folder every AI reads and writes |
 | New model ships | Edit config by hand | Detected for free, Claude re-routes and tells you |
 | Reviewing Claude's own work | Claude checks itself | A different model family reviews the plan or diff; Claude verifies each point |
-| Did the hand-off pay off? | Unknown | Per job, how much the other AI read and how much Claude used, rated `ok` / `fixed` / `redo` |
+| Was the hand-off any good? | Unknown | Each job rated `ok` / `fixed` / `redo`, with the time it took |
 | Peer quota running low | Find out when it errors | Refused before sending, with the reason |
 | Long job | Killed by a fixed timeout | Stopped only after a stretch with no activity |
 | What is the peer doing? | Wait and hope | Thoughts, files, commands and plan, live |
 
-From my own log (since Nov 24, 2026, not counting 6 setup tests): 35 hand-offs. Of the 22 Claude rated, 14 were used as-is, 6 needed fixes and 2 were redone (both hit the 10-minute timeout). The 12 Gemini code reviews read about 112k tokens each on average, while Claude used about 4.4k tokens each. In one of those reviews, Gemini found 14 real defects in a diff Claude had written, including stale closures and async init races, and nearly all of them were adopted. It also gets things wrong: one review flagged a decoding bug that wasn't there, and another missed a variant of an issue. That's why Claude verifies every point and rates the result instead of applying it blindly.
+From my own log (since Nov 24, 2026, not counting 6 setup tests): 35 hand-offs. Of the 22 Claude rated, 14 were used as-is, 6 needed fixes and 2 were redone (both hit the 10-minute timeout). In one review, Gemini found 14 real defects in a diff Claude had written, including stale closures and async init races, and nearly all of them were adopted. It also gets things wrong: one review flagged a decoding bug that wasn't there, and another missed a variant of an issue. That's why Claude verifies every point and rates the result instead of applying it blindly.
 
-How these are counted: what the other AI read is the growth of its conversation's context, minus the request and the reply. Claude's usage is the request it wrote (weighted 5x, as output) plus the reply it read back, estimated from text length. The dashboard also shows an "estimated net saving", but that assumes Claude would otherwise have read all of it itself, so it runs high, and I don't lead with it. It is one person's log, not a benchmark.
+I don't lead with token counts. Apart from the context size the other AI reports, they are estimated from text length, so the dashboard keeps them as estimates under Limits and records. It is one person's log, not a benchmark.
 
 ## Features
 
-- **One set of instructions for every agent.** Write your rules once. Polycrew keeps Claude Code's `CLAUDE.md`, Antigravity's rules and OpenCode's `AGENTS.md` in sync, and an edit made in any of them reaches the others. Agent-specific parts go in `<!-- only: claude -->` blocks. Two different edits at once are flagged, never overwritten. Off until you turn it on.
-- **Shared memory and history.** Notes about you and your projects live in one folder that every agent reads and writes through `crew_memory`, with edit checks so two agents can't overwrite each other. At session start each agent also sees what you recently did with the other one in the same project, and can read those conversations with `crew_history`. Both are off until you turn them on.
+- **One rules file.** Write your rules once in `~/.agents/AGENTS.md` (or wherever `sharing.source` points). Each AI is connected the way it already reads instructions:
+  - Claude Code: one `@~/.agents/AGENTS.md` line at the top of `CLAUDE.md`. The rest stays as text for Claude alone.
+  - Antigravity: a link to the shared file in a rules folder. `GEMINI.md` stays as text for Antigravity alone.
+  - Codex: `~/.codex/AGENTS.md` links to the shared file.
+  - OpenCode: `~/.config/opencode/AGENTS.md`, only if you pick it, because free models may keep what they're sent.
+
+  A connection you already made (an `@` line or a link to the shared file) is recognised and left alone. A file with its own instructions is never replaced unless you say so. Where Windows refuses links (Developer Mode off), a copy stands in and edits on either side are carried over; two different edits at once are flagged, never overwritten.
+- **One memory.** Notes about you and your projects live in one folder that every AI reads and writes through `crew_memory`, with edit checks so two of them can't overwrite each other. Point `sharing.memory_dir` at a notes folder you already keep. At session start each AI also sees what you recently did with the other one in the same project, and can read those conversations with `crew_history`. All of it is off until you turn it on.
 - **Lead with Claude Code, Antigravity or Codex.** Each gets the others as peers: Antigravity can ask Claude Code for a review or a careful fix (run headless on your Claude plan), Claude Code can ask Gemini, and either can ask OpenAI's Codex CLI (run headless on your ChatGPT plan). Codex can lead too and hand work to the rest. OpenCode's free models take chores for anyone. An agent is never offered itself as a peer.
 - **Second opinions from another model family.** Claude sends its plan or diff to Gemini (or another peer) for an independent review, checks each finding against the code, and keeps what holds up. The ratings show over time where the second opinion is worth asking for.
 - **Model tracking and self re-routing.** A collector diffs `agy models`, `opencode models` and public scores about every 20 hours, without spending model tokens. At the next session start, Claude reviews the change and moves `light` / `std` / `deep` to a better model with `crew_config`. You choose `auto`, `ask` or `off`.
-- **Hand-off log.** Each job records how much the other AI read against how much Claude used. Claude rates the result, and task types that lose are flagged so Claude stops delegating them.
+- **Hand-off log.** Each job records its rating (`ok` / `fixed` / `redo`) and how long it took; token figures are kept apart as estimates. Task types that lose are flagged so Claude stops delegating them.
 - **Quota gates.** Delegation is refused below your thresholds for Antigravity's 5-hour and weekly pools, or past an optional daily cap (off by default). It stops automatically on account-suspension errors.
-- **Live view.** A local dashboard shows each job's thoughts, tool calls, files, commands, plan and reply as they stream in, plus quotas and token counts. It's in English and Korean.
+- **Live view.** A local dashboard shows how your rules and memory are connected, each job's thoughts, tool calls, files, commands, plan and reply as they stream in, and your limits. It's in English and Korean.
 - **Persistent peer conversations.** The same `label` continues the same conversation, so follow-ups don't resend context.
 - **Scoped edit jobs.** `edit=true` needs a `scope` inside the working folder. Those paths are locked against the lead's own edits until the job ends.
 - **Settings for people and for AI.** Every tunable is one documented, validated key. Ask Claude, use the dashboard, or use the CLI.
@@ -104,13 +116,13 @@ python3 polycrew_entry.py doctor
 [OK] Antigravity guard hook (~/.gemini/config/hooks.json)
 ```
 
-Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit it asks, one question per screen, which AIs may take work and what they may share; nothing is shared until you choose it (`setup` asks the same questions in a terminal). After that the first screen only shows whether things are working and what the other AIs did today; conversations, limits and history are under Details. Then start a new Claude Code or Antigravity session and give it a big job.
+Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit it shows, on one screen, how it would connect the AIs and rules files it found on this PC; "Connect like this" does it, and "Choose myself" lets you pick each part. Nothing is shared until you press one (`setup` asks the same in a terminal). After that the first screen shows whether things are working, how your rules and memory are connected, and what the other AIs did today; conversations, limits and history are under Details. Then start a new Claude Code or Antigravity session and give it a big job.
 
 - **Undo:** `install` backs up every config file it touches and refuses to edit one it cannot parse. `install --remove` undoes it.
 - **Background start:** `autostart` starts the daemon at login (Windows Startup, macOS LaunchAgent, Linux XDG).
 - **Shortcut:** `shortcut` adds a dashboard launcher.
 - **Codex:** if `codex` is installed, `install` also adds Polycrew to `~/.codex/config.toml` so Codex can lead. Its tools are set to run without asking each time (`default_tools_approval_mode = "approve"`), because `codex exec` refuses tool calls that wait for approval; change it to `"prompt"` there if you'd rather be asked. Codex as a peer needs no setup beyond being signed in. New installs offer it; if you already have a `policy.json`, add it with `config set peers.enabled ...` or in the dashboard.
-- **Shared instructions:** `sync init --from claude` builds the shared file from your current `CLAUDE.md`, then `config set sharing.instructions true` turns syncing on. Each file is backed up before Polycrew first writes it. OpenCode is left out by default because free models may keep what they're sent.
+- **Rules file:** `sync plan` shows what connecting would change, without changing it; `sync apply` does it. To switch an agent that has its own instructions, add `--replace codex`. Every file it changes is backed up to `~/.polycrew/shared/backups/` first. The pre-0.3 `~/.polycrew/shared/instructions.md` moves to the backups when you connect; until then nothing is written.
 - **Shared memory and history:** `config set sharing.memory true` and `config set sharing.history true`. `sharing.memory_dir` can point at a notes folder you already keep.
 
 ## Examples
@@ -176,7 +188,7 @@ flowchart LR
 | `crew_status` | Jobs, quotas, scorecard, token counts |
 | `crew_registry` | Detected model changes plus what's needed to decide |
 | `crew_config` | Read or change settings |
-| `crew_sync` | Shared-instruction status, sync, or pick a side after a conflict |
+| `crew_sync` | How each agent reads the rules file, a preview of what connecting would change, keeping copies current, or picking a side after a conflict |
 | `crew_memory` | List, read, search, write or delete shared notes |
 | `crew_history` | Recent conversations with the other agent, or read one |
 

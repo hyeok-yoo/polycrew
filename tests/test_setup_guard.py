@@ -23,7 +23,7 @@ class SetupGuardTest(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp())
         self.paths = {a: self.tmp / f"{a}.md" for a in sync.AGENTS}
         self.paths["claude"].write_text("# Rules\nbe terse\n", encoding="utf-8")
-        self.tp = mock.patch("polycrew.sync.target_path", side_effect=lambda a, home=None: self.paths[a])
+        self.tp = mock.patch("polycrew.sync.target_path", side_effect=lambda a: self.paths[a])
         self.tp.start()
 
     def tearDown(self):
@@ -33,24 +33,16 @@ class SetupGuardTest(unittest.TestCase):
         policy.save_default_policy_if_missing()
         self.assertFalse(setup.done())
 
-    def test_failed_save_puts_everything_back(self):
+    def test_failed_save_puts_the_policy_back(self):
         util.write_json(util.policy_path(), {"limits": {"idle_timeout_min": 7}})
         before = util.policy_path().read_bytes()
-        choice = {"peers": ["opencode"], "instructions": {"on": True, "targets": ["claude", "antigravity"], "from": "claude"},
+        choice = {"peers": ["opencode"], "instructions": {"on": True, "targets": ["claude", "antigravity"]},
                   "history": {"on": True}}
-        with mock.patch("polycrew.sync.sync", return_value={"ok": False, "error": "boom"}):
-            with self.assertRaises(settings.SettingError):
+        with mock.patch("polycrew.sync.apply", side_effect=sync.SyncError("boom")):
+            with self.assertRaises(sync.SyncError):
                 setup.apply(choice)
         self.assertEqual(util.policy_path().read_bytes(), before)
-        self.assertFalse(sync.source_path().exists())
         self.assertFalse(setup.done())
-
-    def test_invalid_choice_writes_nothing(self):
-        for bad in ({"instructions": {"on": True, "targets": ["claude"], "from": "claude"}},
-                    {"instructions": {"on": True, "targets": ["claude", "antigravity"], "from": "antigravity"}}):
-            with self.subTest(bad=bad), self.assertRaises(settings.SettingError):
-                setup.apply(bad)
-        self.assertFalse(util.policy_path().exists())
 
     def test_share_nothing_turns_existing_sharing_off(self):
         util.write_json(util.policy_path(), {"sharing": {"memory": True, "history": True}})

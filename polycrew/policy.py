@@ -104,7 +104,8 @@ DEFAULT_POLICY: dict[str, Any] = {
     },
     "sharing": {                # off until the user opts in (setup screen or `polycrew sync init`)
         "instructions": False,
-        "instruction_targets": ["claude", "antigravity"],  # OpenCode free models may keep input: opt-in only
+        "source": "",            # empty = ~/.agents/AGENTS.md
+        "instruction_targets": ["claude", "antigravity", "codex"],  # OpenCode free models may keep input: opt-in only
         "paths": {},
         "memory": False,         # shared notes folder, read/written through crew_memory
         "memory_dir": "",        # empty = ~/.polycrew/shared/memory

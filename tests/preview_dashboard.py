@@ -182,20 +182,36 @@ class H(BaseHTTPRequestHandler):
         if r == "/api/config":
             # Never show the real profile path (it contains the OS user name) in screenshots or recordings.
             return self.out({**settings.describe(), "path": "~/.polycrew/policy.json"})
-        if r == "/api/setup":  # sample first run; PREVIEW_SETUP=1 shows the setup screen
-            return self.out({"done": not os.environ.get("PREVIEW_SETUP"), "agents": {"claude": True, "antigravity": True, "opencode": True, "codex": True},
+        if r == "/api/setup":  # sample: PREVIEW_SETUP=1 shows a first run (Claude has its own CLAUDE.md, nothing shared yet)
+            first = bool(os.environ.get("PREVIEW_SETUP"))
+            agents = [{"agent": "claude", "label": "Claude Code", "path": "~/.claude/CLAUDE.md", "installed": True,
+                       "state": "own" if first else "linked", "how": None if first else "import"},
+                      {"agent": "antigravity", "label": "Antigravity", "installed": True, "state": "missing" if first else "linked",
+                       "path": "~/.gemini/config/plugins/polycrew-rules/rules/AGENTS.md", "how": None if first else "link"},
+                      {"agent": "codex", "label": "Codex", "path": "~/.codex/AGENTS.md", "installed": True,
+                       "state": "empty" if first else "linked", "how": None if first else "link"},
+                      {"agent": "opencode", "label": "OpenCode", "path": "~/.config/opencode/AGENTS.md", "installed": True, "state": "missing"}]
+            steps = ([{"agent": "source", "action": "create", "path": "~/.agents/AGENTS.md", "from": "claude", "chars": 4210},
+                      {"agent": "claude", "action": "wrap", "path": "~/.claude/CLAUDE.md", "was": "moved"},
+                      {"agent": "antigravity", "action": "link", "path": agents[1]["path"], "was": "missing"},
+                      {"agent": "codex", "action": "link", "path": "~/.codex/AGENTS.md", "was": "empty"}] if first else
+                     [{"agent": a["agent"], "action": "keep", "path": a["path"], "how": a["how"]} for a in agents[:3]])
+            return self.out({"done": not first, "agents": {"claude": True, "antigravity": True, "opencode": True, "codex": True},
                              "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude", "codex"],
                                        "available": {"gemini": True, "claude": True, "opencode": True, "agy-claude": True, "codex": True}},
-                             "instruction_files": {"claude": {"path": "~/.claude/CLAUDE.md", "exists": True, "chars": 4210},
-                                                   "antigravity": {"path": "~/.gemini/.../rules.md", "exists": False, "chars": None},
-                                                   "opencode": {"path": "~/.config/opencode/AGENTS.md", "exists": False, "chars": None}},
-                             "shared_source_exists": False, "memory_dir_default": "~/.polycrew/shared/memory",
-                             "sharing": {"instructions": False, "instruction_targets": [], "memory": False, "memory_dir": "", "history": False}})
+                             "plan": {"source": {"path": "~/.agents/AGENTS.md", "exists": not first, "chars": 4210, "from": "claude" if first else None},
+                                      "targets": ["claude", "antigravity", "codex"], "agents": agents, "steps": steps,
+                                      "changes": [x for x in steps if x["action"] != "keep"]},
+                             "memory_dir_default": "~/.polycrew/shared/memory",
+                             "memory": {"dir": "~/.polycrew/shared/memory", "notes": 0 if first else 7},
+                             "sharing": {"instructions": not first, "instruction_targets": [] if first else ["claude", "antigravity", "codex"],
+                                         "memory": not first, "memory_dir": "", "history": False}})
         if r == "/api/sync":  # sample state, home-relative paths only
-            return self.out({"enabled": True, "source": "~/.polycrew/shared/instructions.md", "conflict": None, "held": None,
-                             "targets": [{"agent": "claude", "label": "Claude Code", "state": "in-sync"},
-                                         {"agent": "antigravity", "label": "Antigravity", "state": "edited"},
-                                         {"agent": "opencode", "label": "OpenCode", "state": "unmanaged"}]})
+            return self.out({"enabled": True, "source": "~/.agents/AGENTS.md", "conflict": None, "held": None, "legacy": False,
+                             "targets": [{"agent": "claude", "label": "Claude Code", "state": "linked", "installed": True, "on": True, "path": "~/.claude/CLAUDE.md"},
+                                         {"agent": "antigravity", "label": "Antigravity", "state": "linked", "installed": True, "on": True, "path": "~/.gemini/config/plugins/polycrew-rules/rules/AGENTS.md"},
+                                         {"agent": "codex", "label": "Codex", "state": "copy", "installed": True, "on": True, "path": "~/.codex/AGENTS.md"},
+                                         {"agent": "opencode", "label": "OpenCode", "state": "off", "installed": True, "on": False, "path": "~/.config/opencode/AGENTS.md"}]})
         return self.out({"pending_changes": [] if EMPTY else [
             {"kind": "new_model", "detail": "new model available: gemini-4.1-neon-high", "ts": T - 4000}]})
 

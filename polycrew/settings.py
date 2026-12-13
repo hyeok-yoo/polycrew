@@ -142,14 +142,17 @@ SCHEMA: list[dict[str, Any]] = [
        "피어 프로세스에 추가로 넘길 환경변수 이름. 나머지(API 키·토큰)는 넘기지 않습니다."),
     # -- sharing between agents
     _s("sharing.instructions", "bool",
-       "Keep one shared instruction file in sync across your agents (~/.polycrew/shared/instructions.md). "
-       "An edit in any agent's own file is carried to the others.",
-       "에이전트들의 지침 파일을 하나의 공용 지침으로 맞춥니다. 어느 에이전트 파일을 고쳐도 나머지에 반영됩니다."),
+       "One shared instruction file (sharing.source) that every connected agent reads. Each agent keeps its own file "
+       "for text meant for it alone.",
+       "연결된 에이전트가 모두 같은 지침 파일 하나(sharing.source)를 읽습니다. 한 에이전트에게만 줄 내용은 각자의 파일에 둡니다."),
+    _s("sharing.source", "str",
+       "The shared instruction file. Empty = ~/.agents/AGENTS.md.",
+       "공용 지침 파일. 비우면 ~/.agents/AGENTS.md.", empty_ok=True),
     _s("sharing.instruction_targets", "list",
        "Agents whose instruction file is kept in sync. OpenCode free models may retain input, so add it only if "
        "your instructions hold nothing private.",
        "지침을 맞출 에이전트. OpenCode 무료 모델은 입력을 보관할 수 있으니 지침에 사적인 내용이 없을 때만 넣으세요.",
-       enum=["claude", "antigravity", "opencode"]),
+       enum=["claude", "antigravity", "codex", "opencode"]),
     _s("sharing.memory", "bool",
        "Shared memory: one folder of notes every lead agent can list, read and write (crew_memory). Its short "
        "index is shown at each session start.",

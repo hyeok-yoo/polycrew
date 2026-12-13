@@ -9,6 +9,7 @@ put back.
 from __future__ import annotations
 
 import os
+import pathlib
 import shutil
 import time
 from typing import Any
@@ -42,29 +43,40 @@ def _tilde(p: str) -> str:
     return "~" + p[len(home):] if p.lower().startswith(home.lower()) else p
 
 
+def _memory_dir() -> str:
+    s = load_policy().get("sharing") or {}
+    return str(s.get("memory_dir") or "") or "~/.polycrew/shared/memory"
+
+
+def _notes(d: str) -> int:
+    try:
+        return sum(1 for x in pathlib.Path(os.path.expanduser(d)).glob("*.md") if x.is_file())
+    except OSError:
+        return 0
+
+
 def state() -> dict[str, Any]:
     pol = load_policy()
     agents = {a: bool(shutil.which(b)) for a, b in AGENT_BIN.items()}
-    files = {}
-    for a in sync.AGENTS:
-        p = sync.target_path(a)
-        try:
-            n: int | None = len(p.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeDecodeError):
-            n = None
-        files[a] = {"path": _tilde(str(p)), "exists": n is not None, "chars": n}
     s = pol.get("sharing") or {}
+    try:
+        pl: dict[str, Any] | None = sync.plan()
+        plan_error = None
+    except sync.SyncError as e:
+        pl, plan_error = None, str(e)
+    mdir = _memory_dir()
     return {
         "done": done(),
         "agents": agents,
         "peers": {"enabled": (pol.get("peers") or {}).get("enabled") or [],
                   "available": {p: agents[need] for p, need in PEER_NEEDS.items()}},
-        "instruction_files": files,
-        "shared_source_exists": sync.source_path().exists(),
+        "plan": pl,
+        "plan_error": plan_error,
         "sharing": {"instructions": bool(s.get("instructions")), "instruction_targets": s.get("instruction_targets") or [],
                     "memory": bool(s.get("memory")), "memory_dir": s.get("memory_dir") or "",
                     "history": bool(s.get("history"))},
         "memory_dir_default": "~/.polycrew/shared/memory",
+        "memory": {"dir": _tilde(os.path.expanduser(mdir)), "notes": _notes(mdir)},
     }
 
 
@@ -78,24 +90,29 @@ def _validate(choice: dict[str, Any]) -> None:
     ins = choice.get("instructions") or {}
     if ins.get("on"):
         targets = [a for a in (ins.get("targets") or []) if a in sync.AGENTS]
-        if len(targets) < 2:
-            raise settings.SettingError("shared instructions need at least two agents")
-        if not sync.source_path().exists():
-            src = ins.get("from")
-            if src not in targets:
-                raise settings.SettingError("pick which agent's current instructions to start from")
-            if not sync.target_path(str(src)).exists():
-                raise settings.SettingError(f"{src} has no instruction file yet to start from")
+        if "targets" in ins and not targets:
+            raise settings.SettingError("pick at least one agent to share the instructions with")
+        for a, c in (ins.get("choices") or {}).items():
+            if a not in sync.AGENTS or c not in ("keep", "replace", "import"):
+                raise settings.SettingError(f"unknown choice {c!r} for {a!r}")
+
+
+def quick_choice() -> dict[str, Any]:
+    """What the one-button setup does: connect every installed agent but OpenCode to the shared file the way the
+    plan shows, keep agents that have their own instructions as they are, and share the memory folder."""
+    return {"instructions": {"on": True}, "memory": {"on": True, "dir": (load_policy().get("sharing") or {}).get("memory_dir") or ""}}
 
 
 def apply(choice: dict[str, Any]) -> dict[str, Any]:
-    """choice = {skip} (share nothing) or {peers, instructions: {on, from, targets}, memory: {on, dir}, history: {on}}."""
+    """choice = {skip} (share nothing), {quick} (the plan as shown), or
+    {peers, instructions: {on, targets, choices}, memory: {on, dir}, history: {on}}."""
     if choice.get("skip"):
         choice = {"instructions": {"on": False}, "memory": {"on": False}, "history": {"on": False}, "_skipped": True}
+    elif choice.get("quick"):
+        choice = {**quick_choice(), **{k: v for k, v in choice.items() if k in ("peers", "history")}}
     _validate(choice)
     pp = policy_path()
     before = pp.read_bytes() if pp.exists() else None
-    had_source = sync.source_path().exists()
     try:
         return _apply(choice)
     except Exception:
@@ -103,9 +120,6 @@ def apply(choice: dict[str, Any]) -> dict[str, Any]:
             pp.unlink(missing_ok=True)
         else:
             pp.write_bytes(before)
-        if not had_source:  # a source created by this save goes too, so the user can pick again
-            for f in (sync.source_path(), sync.shared_dir() / "state.json"):
-                f.unlink(missing_ok=True)
         raise
 
 
@@ -120,36 +134,35 @@ def _apply(choice: dict[str, Any]) -> dict[str, Any]:
         put("peers.enabled", [p for p in choice["peers"] if p in PEER_NEEDS])
 
     ins = choice.get("instructions") or {}
-    sync_result = None
+    connected = None
     if ins.get("on"):
-        targets = [a for a in (ins.get("targets") or []) if a in sync.AGENTS]
-        if not sync.source_path().exists():
-            sync.init(str(ins.get("from")))
-        put("sharing.instruction_targets", targets)
+        targets = [a for a in (ins.get("targets") or []) if a in sync.AGENTS] or None
+        connected = sync.apply(targets, ins.get("choices") or None)
+        kept = {s["agent"] for s in connected["plan"]["steps"] if s["action"] == "keep" and s.get("was") == "own"}
+        put("sharing.instruction_targets", [a for a in connected["plan"]["targets"] if a not in kept])
         put("sharing.instructions", True)
-        sync_result = sync.sync()
-        if not sync_result.get("ok"):
-            raise settings.SettingError(f"shared instructions: {sync_result.get('error') or 'sync failed'}")
     elif "instructions" in choice:
         put("sharing.instructions", False)
 
     if "memory" in choice:
         mem = choice.get("memory") or {}
-        if mem.get("on") and mem.get("dir") is not None:
-            put("sharing.memory_dir", str(mem.get("dir") or ""))
+        if mem.get("on") and mem.get("dir"):
+            put("sharing.memory_dir", str(mem.get("dir")))
         put("sharing.memory", bool(mem.get("on")))
     if "history" in choice:
         put("sharing.history", bool((choice.get("history") or {}).get("on")))
 
     _mark_done(bool(choice.get("_skipped")))
-    return {"ok": True, "changed": changed, "sync": sync_result, "skipped": bool(choice.get("_skipped"))}
+    return {"ok": True, "changed": changed, "connected": connected and connected["done"],
+            "skipped": bool(choice.get("_skipped"))}
 
 
 # ---------- terminal version
 
 DISCLOSE = {
-    "instructions": "Each agent's provider then receives the shared file with every session (Claude Code's goes to "
-                    "Anthropic, Antigravity's to Google). Each file is backed up before polycrew first writes it.",
+    "instructions": "Every connected agent's provider then receives the shared file with every session (Claude Code's "
+                    "goes to Anthropic, Antigravity's to Google, Codex's to OpenAI). Every file is backed up before "
+                    "polycrew changes it.",
     "memory": "Your lead agents can read and write the notes, and a list of note names and one-line descriptions is "
               "shown to them at every session start. Their providers' terms apply to what they read.",
     "history": "At session start each agent sees titles of your recent conversations with the other one in the same "
@@ -158,56 +171,28 @@ DISCLOSE = {
 
 
 def run_cli() -> int:
-    """`polycrew setup` in a terminal: the same questions as the dashboard screen."""
+    """`polycrew setup` in a terminal: the plan, then one question. The dashboard has the same screen."""
     st = state()
     print("polycrew setup. Nothing is shared until you say yes.\n")
-    for a, ok in st["agents"].items():
-        print(f"  {'found' if ok else 'not found':9}  {a}")
-
-    def ask(q: str, default: bool = False) -> bool:
-        ans = input(f"{q} [{'Y/n' if default else 'y/N'}] ").strip().lower()
-        return default if not ans else ans.startswith("y")
-
+    if st["plan"]:
+        print("One set of instructions for all your agents:")
+        print("\n".join(sync.describe_plan(st["plan"])))
+    print(f"\nShared memory folder: {st['memory']['dir']} ({st['memory']['notes']} notes)")
+    print(f"\n{DISCLOSE['instructions']}\n{DISCLOSE['memory']}\n")
     try:
-        notes = {"opencode": " (free models may keep what they're sent)", "claude": " (uses your Claude plan)",
-                 "codex": " (uses your ChatGPT plan)",
-                 "agy-claude": " (uses your Antigravity quota)", "gemini": " (uses your Antigravity quota)"}
-        avail = [p for p, ok in st["peers"]["available"].items() if ok]
-        print()
-        peers = [p for p in avail if ask(f"Let polycrew hand work to '{p}'{notes.get(p, '')}?", p in st["peers"]["enabled"])]
-        choice: dict[str, Any] = {"peers": peers, "instructions": {"on": False}}
-        present = [a for a in sync.AGENTS if st["agents"][a]]
-        if len(present) >= 2 and ask(f"\nKeep one shared set of instructions across your agents?\n  {DISCLOSE['instructions']}\n "):
-            targets = [a for a in present if a != "opencode" or
-                       ask("  Include OpenCode? Free OpenCode models may keep what they're sent.", False)]
-            have = [a for a in targets if st["instruction_files"][a]["exists"]]
-            if len(targets) < 2:
-                print("  Shared instructions need at least two agents; skipping.")
-            elif st["shared_source_exists"]:
-                choice["instructions"] = {"on": True, "targets": targets}
-            elif not have:
-                print("  None of these agents has an instruction file yet; skipping.")
-            else:
-                src = have[0]
-                if len(have) > 1:
-                    while True:
-                        src = input(f"  Start from which agent's current file? {have} [{have[0]}] ").strip().lower() or have[0]
-                        if src in have:
-                            break
-                choice["instructions"] = {"on": True, "targets": targets, "from": src}
-        if ask(f"\nShare a memory folder between your agents?\n  {DISCLOSE['memory']}\n "):
-            d = input(f"  Folder [{st['memory_dir_default']}]: ").strip()
-            choice["memory"] = {"on": True, "dir": d}
-        else:
-            choice["memory"] = {"on": False}
-        choice["history"] = {"on": ask(f"\nShare conversation history between your agents?\n  {DISCLOSE['history']}\n ")}
+        ans = input("Connect them like this? [y/N, s = share nothing] ").strip().lower()
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled; nothing changed. You can also finish setup in the dashboard (polycrew dashboard).")
         return 1
+    if not ans.startswith(("y", "s")):
+        print("Nothing changed. To pick each part yourself, use the dashboard (polycrew dashboard).")
+        return 1
     try:
-        r = apply(choice)
+        r = apply({"skip": True} if ans.startswith("s") else {"quick": True})
     except (settings.SettingError, sync.SyncError) as e:
         print(f"error: {e} (nothing changed)")
         return 2
+    for d in r.get("connected") or []:
+        print(f"  {d.get('agent')}: {d.get('how')} {d.get('path', '')}" + (f" (backup {d['backup']})" if d.get("backup") else ""))
     print(f"\nSaved: {', '.join(r['changed']) or 'nothing changed'}. Change any of it later in the dashboard settings.")
     return 0

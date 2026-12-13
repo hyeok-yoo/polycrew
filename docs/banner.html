@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Polycrew banner</title>
-<!-- The chat retells one real job from the author's Polycrew log (j_cc4c2a9117, 2026-11-25): Claude asked Gemini
-     to review its diff; Gemini found 14 real bugs, nearly all adopted. Gemini read 265,339 tokens (growth of its
-     context minus prompt and reply); Claude spent 5,044 (its prompt weighted 5x as output, plus the reply).
-     The wording of the messages is paraphrased; the numbers are not. Open with ?lang=ko for the Korean banner. -->
+<!-- The chat is an illustration of the shared rules file (one AGENTS.md that Claude Code, Antigravity and Codex
+     all read), not a logged job. The note's figure is real: in job j_cc4c2a9117 (2026-11-25) Gemini reviewed a diff
+     Claude wrote and found 14 real bugs, nearly all adopted. Open with ?lang=ko for the Korean banner. -->
 <style>
   :root { --paper: #f2f3ef; --ink: #15181c; --ink2: #545b64; --rule: #d4d7cf;
-          --gemini: #2f6fd6; --gemini-bg: #e3ebf8; --claude: #b9572f; --claude-bg: #f6e6de; --me-bg: #ffffff; }
+          --gemini: #2f6fd6; --gemini-bg: #e3ebf8; --claude: #b9572f; --claude-bg: #f6e6de; --codex: #3a3f45; --codex-bg: #e6e8eb; --me-bg: #ffffff; }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1280px; height: 640px; background: var(--paper); }
   body { font-family: Bahnschrift, "Pretendard Variable", "Segoe UI", sans-serif; color: var(--ink); overflow: hidden;
@@ -33,7 +32,11 @@
   .use { margin-top: 7px; font-size: 19px; font-weight: 600; }
   .use span { font-weight: 400; color: var(--ink2); }
   .msg.c .use { color: var(--claude); } .msg.g .use { color: var(--gemini); }
-  .msg.g .b b { font-weight: 700; }
+  .msg.x .who { background: var(--codex); } .msg.x .b { background: var(--codex-bg); }
+  .msg .b b { font-weight: 700; }
+  .day { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px 52px; font-size: 15px; color: var(--ink2); }
+  .day::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .file { margin: 6px 0 0 4px; font: 15px/1.3 Consolas, "Cascadia Mono", monospace; color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -42,21 +45,21 @@
       <svg width="44" height="16" viewBox="0 0 44 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#b9572f"/><path d="M15 8h14" stroke="#15181c" stroke-width="2"/><circle cx="36" cy="8" r="7" fill="#2f6fd6"/></svg>
       <span>Polycrew</span>
     </div>
-    <h1 data-ko="AI 사용량,<br>금방 바닥나죠?">Running out of<br>AI usage?</h1>
-    <p class="sub" data-ko="오래 읽고 검사하는 일은<br>다른 AI에게 넘기세요.<br>지금 쓰는 구독 그대로.">Hand the long reading and<br>checking to another AI. On the<br>subscriptions you already have.</p>
-    <p class="note" data-ko="Gemini나 Codex를 주로 써도 같은 방식으로 넘깁니다.<br>오른쪽은 실제 작업 1건(2026-11-25)을 대화로 옮긴 것으로,<br>말은 줄였고 숫자는 기록 그대로입니다.">Gemini or Codex as your main AI works the same way.<br>Right: one real job (Nov 25, 2026), retold as a chat.<br>The words are shortened; the numbers are as logged.</p>
+    <h1 data-ko="AI가 여럿이어도<br>규칙과 기억은 하나">Many AIs,<br>one set of rules</h1>
+    <p class="sub" data-ko="Claude, Gemini, Codex가<br>같은 규칙 파일과 메모를 읽어요.<br>큰 일은 서로에게 넘기고요.">Claude, Gemini and Codex read the<br>same rules file and the same notes,<br>and hand each other the big jobs.</p>
+    <p class="note" data-ko="오른쪽은 예시 대화입니다. 넘긴 일의 실제 기록 한 건:<br>Claude가 고친 코드를 Gemini가 검토해 진짜 버그 14개를 찾았고,<br>Claude가 하나씩 확인해 거의 다 반영했습니다(2026-11-25).">Right: an example chat. One real hand-off from my log:<br>Gemini reviewed code Claude had changed and found 14 real bugs;<br>Claude checked each one and adopted nearly all (Nov 25, 2026).</p>
   </div>
   <div class="chat">
+    <div class="msg me"><i class="who" data-ko="나">You</i><div><p class="name" data-ko="나, Claude Code에서">You, in Claude Code</p>
+      <p class="b" data-ko="커밋 메시지는 앞으로 영어로 써 줘">From now on, write commit messages in English</p></div></div>
+    <div class="msg c"><i class="who">C</i><div><p class="name">Claude</p>
+      <p class="b" data-ko="공용 규칙 파일에 적어 뒀어요">Added it to the shared rules file</p>
+      <p class="file">~/.agents/AGENTS.md</p></div></div>
+    <p class="day" data-ko="다음 날, Codex에서">Next day, in Codex</p>
     <div class="msg me"><i class="who" data-ko="나">You</i><div><p class="name" data-ko="나">You</p>
-      <p class="b" data-ko="방금 고친 코드, 버그 없는지 봐 줘">Check the code you just changed for bugs</p></div></div>
-    <div class="msg c"><i class="who">C</i><div><p class="name">Claude</p>
-      <p class="b" data-ko="길어서 Gemini한테 맡길게요">It's long. I'll ask Gemini to review it</p></div></div>
-    <div class="msg g"><i class="who">G</i><div><p class="name">Gemini</p>
-      <p class="b" data-ko="코드 다 읽었어요. 진짜 버그 <b>14개</b> 찾았어요">Read all of it. Found <b>14 real bugs</b></p>
-      <p class="use" data-ko="Gemini 사용량 26.5만 토큰">Gemini usage: 265k tokens</p></div></div>
-    <div class="msg c"><i class="who">C</i><div><p class="name">Claude</p>
-      <p class="b" data-ko="하나씩 확인하고 고쳤어요">Checked each one and fixed them</p>
-      <p class="use" data-ko="Claude 사용량 5천 토큰 <span>(직접 읽지 않고 결과만 받음)</span>">Claude usage: 5k tokens <span>(got the findings, not the files)</span></p></div></div>
+      <p class="b" data-ko="이거 커밋해 줘">Commit this</p></div></div>
+    <div class="msg x"><i class="who">X</i><div><p class="name">Codex</p>
+      <p class="b" data-ko="규칙대로 <b>영어로</b> 썼어요">Done, <b>in English</b> as the rules say</p></div></div>
   </div>
   <script>
     if (new URLSearchParams(location.search).get("lang") === "ko") {

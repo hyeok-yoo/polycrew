@@ -24,11 +24,13 @@ class SetupTest(unittest.TestCase):
             "claude": self.tmp / "CLAUDE.md",
             "antigravity": self.tmp / "agy.md",
             "opencode": self.tmp / "AGENTS.md",
+            "codex": self.tmp / "codex" / "AGENTS.md",
         }
         self.text = {
             "claude": "Claude's own instructions.\n",
             "antigravity": "Antigravity's own instructions.\n",
             "opencode": "OpenCode's own instructions.\n",
+            "codex": "Codex's own instructions.\n",
         }
         for agent, p in self.paths.items():
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -81,29 +83,6 @@ class SetupTest(unittest.TestCase):
         self.assertFalse(sharing["memory"])
         self.assertFalse(sharing["history"])
 
-    def test_apply_instructions_creates_source_and_renders_targets(self):
-        res = setup.apply({"instructions": {"on": True, "targets": ["claude", "antigravity"],
-                                            "from": "claude"}})
-        self.assertTrue(res["ok"])
-        self.assertTrue(sync.source_path().exists())
-        self.assertIn("Claude's own instructions.", sync.source_path().read_text(encoding="utf-8"))
-        claude = self.paths["claude"].read_text(encoding="utf-8")
-        agy = self.paths["antigravity"].read_text(encoding="utf-8")
-        self.assertIn("Claude's own instructions.", claude)
-        self.assertTrue(agy.startswith("---\ntrigger: always_on"))
-        self.assertIn("Claude's own instructions.", agy)
-        self.assertTrue(self.loaded()["sharing"]["instructions"])
-        self.assertEqual(self.loaded()["sharing"]["instruction_targets"], ["claude", "antigravity"])
-
-    def test_apply_instructions_single_target_raises(self):
-        with self.assertRaises(settings.SettingError):
-            setup.apply({"instructions": {"on": True, "targets": ["claude"], "from": "claude"}})
-
-    def test_apply_instructions_bad_source_raises(self):
-        with self.assertRaises(settings.SettingError):
-            setup.apply({"instructions": {"on": True, "targets": ["claude", "antigravity"],
-                                          "from": "opencode"}})
-
     def test_memory_on_with_dir(self):
         self.write_policy({})
         with self.patch_targets():
@@ -134,34 +113,6 @@ class SetupTest(unittest.TestCase):
             setup.apply({"peers": ["gemini", "gpt", "claude"]})
         self.assertEqual(self.loaded()["peers"]["enabled"], ["gemini", "claude"])
 
-    def test_state_agents_peers_and_instruction_files(self):
-        home_files = {a: self.home / f"{a}.md" for a in sync.AGENTS}
-        lengths = {}
-        for agent, p in home_files.items():
-            lengths[agent] = len(f"{agent} file text")
-            p.write_text(f"{agent} file text", encoding="utf-8")
-
-        home_str = str(self.home)
-        orig_expand = os.path.expanduser
-
-        def fake_expand(p):
-            return home_str if p == "~" else orig_expand(p)
-
-        which_map = {"claude": "/x/claude", "agy": "/x/agy", "opencode": None, "codex": "/x/codex"}
-        with mock.patch("polycrew.setup.shutil.which", side_effect=lambda name: which_map.get(name)), \
-                mock.patch("polycrew.setup.os.path.expanduser", side_effect=fake_expand), \
-                mock.patch("polycrew.sync.target_path", side_effect=lambda a: home_files[a]):
-            st = setup.state()
-
-        self.assertEqual(st["agents"], {"claude": True, "antigravity": True, "opencode": False, "codex": True})
-        self.assertEqual(st["peers"]["available"], {"gemini": True, "agy-claude": True,
-                                                     "claude": True, "opencode": False, "codex": True})
-        for agent in sync.AGENTS:
-            row = st["instruction_files"][agent]
-            self.assertTrue(row["path"].startswith("~"), row["path"])
-            self.assertTrue(row["exists"], agent)
-            self.assertEqual(row["chars"], lengths[agent], agent)
-
     def test_run_cli_non_tty_returns_one_and_changes_nothing(self):
         self.write_policy({})
         before = (self.home / "policy.json").read_bytes()
@@ -172,8 +123,13 @@ class SetupTest(unittest.TestCase):
             rc = setup.run_cli()  # no terminal input (EOF): cancelled, nothing written
         self.assertEqual(rc, 1)
         apply_mock.assert_not_called()
-        self.assertFalse(sync.source_path().exists())
         self.assertEqual((self.home / "policy.json").read_bytes(), before)
+
+    def test_unknown_choice_refused(self):
+        with self.assertRaises(settings.SettingError):
+            setup.apply({"instructions": {"on": True, "targets": ["claude"], "choices": {"codex": "nuke"}}})
+        with self.assertRaises(settings.SettingError):
+            setup.apply({"instructions": {"on": True, "targets": []}})
 
 
 if __name__ == "__main__":
