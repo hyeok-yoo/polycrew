@@ -183,8 +183,9 @@ class H(BaseHTTPRequestHandler):
             # Never show the real profile path (it contains the OS user name) in screenshots or recordings.
             return self.out({**settings.describe(), "path": "~/.polycrew/policy.json"})
         if r == "/api/setup":  # sample first run; PREVIEW_SETUP=1 shows the setup screen
-            return self.out({"done": not os.environ.get("PREVIEW_SETUP"), "agents": {"claude": True, "antigravity": True, "opencode": True},
-                             "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude"], "available": {"gemini": True, "claude": True, "opencode": True, "agy-claude": True}},
+            return self.out({"done": not os.environ.get("PREVIEW_SETUP"), "agents": {"claude": True, "antigravity": True, "opencode": True, "codex": True},
+                             "peers": {"enabled": ["gemini", "agy-claude", "opencode", "claude", "codex"],
+                                       "available": {"gemini": True, "claude": True, "opencode": True, "agy-claude": True, "codex": True}},
                              "instruction_files": {"claude": {"path": "~/.claude/CLAUDE.md", "exists": True, "chars": 4210},
                                                    "antigravity": {"path": "~/.gemini/.../rules.md", "exists": False, "chars": None},
                                                    "opencode": {"path": "~/.config/opencode/AGENTS.md", "exists": False, "chars": None}},

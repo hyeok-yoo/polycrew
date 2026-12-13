@@ -93,7 +93,7 @@ python3 polycrew_entry.py install      # Windows: python polycrew_entry.py insta
 python3 polycrew_entry.py doctor
 ```
 
-`doctor`에서 `[OK]`가 나오면 `python3 polycrew_entry.py dashboard`로 대시보드를 여십시오. 처음 열면 시작 설정 화면이 Polycrew가 쓸 피어와 에이전트끼리 무엇을 나눌지 묻습니다. 직접 체크하기 전에는 아무것도 공유하지 않습니다(터미널에서는 `setup`이 같은 질문을 합니다). 그다음 Claude Code나 Antigravity 세션을 새로 열고 큰 일을 시켜 보십시오.
+`doctor`에서 `[OK]`가 나오면 `python3 polycrew_entry.py dashboard`로 대시보드를 여십시오. 처음 열면 한 화면에 질문 하나씩, 어떤 AI에게 일을 넘길지와 AI끼리 무엇을 나눌지 묻습니다. 직접 고르기 전에는 아무것도 공유하지 않습니다(터미널에서는 `setup`이 같은 질문을 합니다). 그 뒤 첫 화면은 지금 잘 돌아가는지, 오늘 다른 AI가 무엇을 했는지만 보여 주고, 대화와 한도와 기록은 "자세히"에 있습니다. 그다음 Claude Code나 Antigravity 세션을 새로 열고 큰 일을 시켜 보십시오.
 
 - `install`은 건드리는 설정 파일을 모두 백업하고, 읽을 수 없는 파일은 손대지 않습니다. `install --remove`로 되돌립니다.
 - `autostart`는 로그인할 때 데몬을 띄웁니다. Windows 시작프로그램, macOS LaunchAgent, Linux XDG를 씁니다.

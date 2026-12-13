@@ -14,7 +14,7 @@ const out = process.argv[2];
 const SHOTS = process.argv.includes("--shots");
 const scaleArg = process.argv.indexOf("--scale");
 const SCALE = scaleArg > 0 ? Number(process.argv[scaleArg + 1]) : 4 / 3;  // 1440x810 CSS -> 1920x1080 video; 16/9 -> 2560x1440
-const URL = process.env.DEMO_URL || "http://127.0.0.1:47899/?lang=en";
+const URL = process.env.DEMO_URL || "http://127.0.0.1:47899/?lang=en#detail";  // the console behind the home screen
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 fs.mkdirSync(path.join(out, "frames"), { recursive: true });
 

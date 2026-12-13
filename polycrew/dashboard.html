@@ -8,23 +8,24 @@
 <!-- Design pass follows the unslop method by Damir Sokolovsky (@heydamir), CC BY 4.0. -->
 <style>
 :root {
-  --deep: #f4f4f5; --bg: #fafafa; --card: #ffffff; --raised: #f0f0f1; --press: #e8e8ea;
-  --ink: #171717; --ink-2: #525252; --ink-3: #6b6b6f;
-  --line: rgb(23 23 23 / .09); --line-2: rgb(23 23 23 / .16); --track: rgb(23 23 23 / .09);
-  --claude: #c2603c; --gemini: #2f6fd6; --opencode: #128a6b; --agy-claude: #8a5cc9; --codex: #3d3d3d; --me: #525252;
-  --fill: #52525b; --good: #166f38; --warn: #8a5a00; --bad: #c62020;
+  --deep: #e9eae5; --bg: #f2f3ef; --card: #fbfbf9; --raised: #e6e7e2; --press: #dcddd8;
+  --ink: #15181c; --ink-2: #4a4f56; --ink-3: #5f646b;
+  --line: rgb(21 24 28 / .10); --line-2: rgb(21 24 28 / .18); --track: rgb(21 24 28 / .09);
+  --claude: #b9572f; --gemini: #2f6fd6; --opencode: #128a6b; --agy-claude: #8a5cc9; --codex: #3a3f45; --me: #4a4f56;
+  --fill: #4a4f56; --good: #166f38; --warn: #8a5a00; --bad: #c62020;
   --shadow: 0 8px 24px rgb(0 0 0 / .10);
   --font: "Pretendard Variable", Pretendard, "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --figure: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", var(--font);
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --deep: #0f0f10; --bg: #141415; --card: #19191b; --raised: #232325; --press: #2b2b2e;
-    --ink: #ededed; --ink-2: #a9a9ae; --ink-3: #8e8e94;
-    --line: rgb(237 237 237 / .09); --line-2: rgb(237 237 237 / .17); --track: rgb(237 237 237 / .11);
-    --claude: #d9744f; --gemini: #4f8df0; --opencode: #22a582; --agy-claude: #a27be0; --codex: #d4d4d4; --me: #a9a9ae;
-    --fill: #b4b4ba; --good: #4cc38a; --warn: #e0a83a; --bad: #f0686c;
+    --deep: #101215; --bg: #15181c; --card: #1b1f24; --raised: #242930; --press: #2c3239;
+    --ink: #eceee9; --ink-2: #a8adb3; --ink-3: #8d9298;
+    --line: rgb(236 238 233 / .09); --line-2: rgb(236 238 233 / .17); --track: rgb(236 238 233 / .11);
+    --claude: #d9744f; --gemini: #5b93f0; --opencode: #22a582; --agy-claude: #a27be0; --codex: #cfd3d8; --me: #a8adb3;
+    --fill: #b2b7bd; --good: #4cc38a; --warn: #e0a83a; --bad: #f0686c;
     --shadow: 0 8px 28px rgb(0 0 0 / .5);
   }
 }
@@ -281,17 +282,36 @@ details.tbl { margin-top: 16px; font-size: 12px; } details.tbl summary { cursor:
 .cfgr .cu { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
 .cfgr .cf { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; color: var(--ink-3); min-height: 16px; }
 .cfgr .cf .btn { height: 24px; padding: 0 8px; font-size: 12px; }
-#setup { width: min(640px, calc(100vw - 32px)); max-height: 90dvh; padding: 0; }
+/* first-run wizard: one question per screen */
+#setup { width: min(600px, calc(100vw - 32px)); max-height: 92dvh; padding: 0; }
 #setup[open] { display: flex; flex-direction: column; }
-.setupr { padding: 0 24px 20px; margin-top: 8px; }
-.setupe { padding: 0 24px; color: var(--bad); font-size: 13px; min-height: 0; }
-.sopt { display: grid; grid-template-columns: 20px 1fr; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.sopt input[type=checkbox] { margin-top: 3px; }
-.sopt b { font-weight: 600; } .sopt .cd { grid-column: 2; color: var(--ink-3); font-size: 13px; line-height: 18px; }
-.sopt .sub { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
-.sopt .warn { grid-column: 2; color: var(--warn, #b26b00); font-size: 12px; }
-.sagents { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 4px; font-size: 13px; }
-.sagents .no { color: var(--ink-3); text-decoration: line-through; }
+.wz-top { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px 0 28px; color: var(--ink-3); font-size: 13px; }
+.wz-steps { display: flex; gap: 4px; } .wz-steps i { width: 24px; height: 4px; border-radius: 2px; background: var(--track); }
+.wz-steps i.on { background: var(--ink); }
+.wz-top #setupX { margin-left: auto; }
+.wz { padding: 12px 28px 8px; overflow-y: auto; word-break: keep-all; overflow-wrap: anywhere; }
+.wz h2 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.01em; outline: none; text-wrap: balance; }
+.wz p.lead { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+.opts { display: grid; gap: 8px; margin-top: 20px; }
+.opt { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px 12px; padding: 16px; border: 1px solid var(--line-2); border-radius: 12px; cursor: pointer; transition: border-color 140ms var(--ease); }
+.opt:hover { border-color: var(--ink-3); }
+.opt:has(input[type=radio]:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.opt:has(input:disabled) { cursor: default; opacity: .6; border-color: var(--line); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--gemini); outline-offset: 2px; }
+.opt input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); }
+.opt b { font-size: 15px; line-height: 22px; font-weight: 600; }
+.opt .cd { grid-column: 2; color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.more { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 20px; }
+.more .sub { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.more .warn { color: var(--warn); }
+.more select, .more input[type=text] { height: 32px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); max-width: 100%; }
+.wz .found { margin-top: 16px; font-size: 13px; color: var(--ink-3); }
+.sum { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 20px 0 0; font-size: 15px; line-height: 22px; }
+.sum dt { color: var(--ink-2); } .sum dd { margin: 0; font-weight: 500; }
+.setupe { padding: 0 28px; color: var(--bad); font-size: 13px; }
+.wz-foot { display: flex; align-items: center; gap: 12px; padding: 16px 28px 24px; }
+.wz-foot .sp { flex: 1; }
+.btn.big { height: 44px; padding: 0 20px; font-size: 15px; border-radius: 10px; }
 .syncb { padding: 10px 0 14px; border-bottom: 1px solid var(--line); }
 .syncr { display: grid; grid-template-columns: 112px 1fr auto; gap: 8px; align-items: center; min-height: 30px; font-size: 13px; }
 .syncr .ck { color: var(--ink); } .syncr .cd { color: var(--ink-3); }
@@ -310,7 +330,58 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
 #fatal { display: none; height: 100dvh; place-content: center; text-align: center; padding: 24px; gap: 8px; color: var(--ink-2); }
 #fatal code { font-family: var(--mono); font-size: 12px; background: var(--raised); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; }
 .tabs, #btnInsp { display: none; }
-#btnLang { font-size: 12px; font-weight: 500; }
+.langb { font-size: 12px; font-weight: 500; }
+
+/* home: one page, one question. Is it working, and what did the other AIs do today? */
+#home { height: 100dvh; overflow-y: auto; word-break: keep-all; overflow-wrap: anywhere; }
+.hbar, .hmain { width: min(1000px, 100%); margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+.hbar { display: flex; align-items: center; gap: 4px; padding-top: 16px; padding-bottom: 16px; }
+.wm { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 15px; line-height: 20px; font-weight: 600; }
+.hmain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; padding-top: 32px; padding-bottom: 64px; }
+@media (min-width: 1000px) {
+  .hmain { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 64px; }
+  .hstate, #hSaySec, .hmore { grid-column: 1 / -1; }
+}
+.hstate h1 { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+.hstate.bad h1 { color: var(--bad); }
+.hstate .route { width: 44px; height: 12px; margin-bottom: 16px; }
+.hstate .route::before, .hstate .route::after { width: 12px; height: 12px; }
+.hstate .route > i { left: 13px; right: 13px; top: 5px; }
+.hsub { max-width: 34em; margin-top: 12px; font-size: 17px; line-height: 26px; color: var(--ink-2); }
+.htodo { margin-top: 24px; }
+.agents { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 24px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 22px; }
+.agents li { display: flex; align-items: center; gap: 8px; }
+.agents .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ink-3)); flex: none; }
+.agents svg.i { color: var(--good); width: 18px; height: 18px; stroke-width: 2; }
+.agents .st { font-size: 13px; color: var(--ink-3); }
+.agents .st.warn { color: var(--warn); } .agents .st.bad { color: var(--bad); }
+.hsec h2 { margin-bottom: 12px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-2); }
+.tj { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; width: 100%; padding: 16px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.tj:last-of-type { border-bottom: 1px solid var(--line); }
+.tj .route { grid-row: 1 / span 2; width: 36px; }
+.tj .tw { font-size: 16px; line-height: 24px; font-weight: 500; }
+.tj:hover .tw { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+.tj .tr { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 13px; line-height: 20px; }
+.tj .to { grid-row: 1 / span 2; grid-column: 3; display: grid; justify-items: end; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.tj .to b { font-weight: 500; color: var(--ink); } .tj .to.good b { color: var(--good); } .tj .to.bad b { color: var(--bad); }
+.hall { margin-top: 12px; }
+.hnone { font-size: 15px; line-height: 24px; color: var(--ink-2); }
+.hnum { font-family: var(--figure); font-size: 56px; line-height: 60px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.mplot { position: relative; height: 10px; margin-top: 12px; border-radius: 5px; background: var(--track); }
+.mplot > i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--c); }
+.mcost { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.mcost b { font-family: var(--figure); font-size: 20px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mfoot { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.say { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.bub { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; background: var(--card); font-size: 16px; line-height: 24px; }
+.bub .btn { flex: none; }
+.hsay { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.hmore { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+  .hbar, .hmain { padding-left: 16px; padding-right: 16px; } .hmain { gap: 44px; padding-top: 24px; }
+  .hstate h1 { font-size: 30px; line-height: 38px; } .hsub { font-size: 16px; line-height: 24px; } .hnum { font-size: 44px; line-height: 48px; }
+  .btn.big { width: 100%; } .wz-foot { flex-wrap: wrap; } .wz-foot .sp { display: none; }
+}
 
 @media (max-width: 1480px) {
   .meter { grid-template-columns: 36px minmax(28px, 1fr) 36px; } .meter.wide { grid-template-columns: 60px minmax(28px, 1fr) 36px; } .meter .r { display: none; }
@@ -352,6 +423,21 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
 </head>
 <body>
 <div id="fatal"></div>
+<div id="home" hidden>
+  <header class="hbar">
+    <span class="wm"><span class="route" aria-hidden="true"><i></i></span>Polycrew</span>
+    <button class="btn quiet" id="hDetail" type="button">자세히</button>
+    <button class="btn quiet" id="hCfg" type="button">설정</button>
+    <button class="btn icon quiet langb" type="button" aria-label="언어 전환" data-tip="언어 전환">EN</button>
+  </header>
+  <main class="hmain">
+    <section class="hstate" id="hState" aria-live="polite"><span id="hRoute"></span><h1 id="hTitle">확인하는 중이에요</h1><p class="hsub" id="hSub"></p><div class="htodo" id="hTodo"></div><ul class="agents" id="hAgents"></ul></section>
+    <section class="hsec" id="hJobsSec"><h2>오늘 다른 AI에게 넘긴 일</h2><div id="hJobs"></div></section>
+    <section class="hsec" id="hMeasSec"><h2 id="hMeasT">오늘 다른 AI가 대신 읽은 양</h2><div id="hMeas"></div></section>
+    <section class="hsec" id="hSaySec"><h2>이렇게 말해 보세요</h2><div class="say" id="hSay"></div><p class="hsay">Claude Code, Antigravity, Codex 대화창에 이렇게 쓰면 알아서 넘겨요</p></section>
+    <div class="hmore"><button class="btn big" id="hDetail2" type="button">대화, 사용 한도, 기록 자세히 보기</button></div>
+  </main>
+</div>
 <div id="app" hidden data-view="rooms">
   <header class="top">
     <div class="brand">
@@ -360,9 +446,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     </div>
     <div class="limits" id="limits"></div>
     <div class="topact">
+      <button class="btn quiet" id="btnHome" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>홈</button>
       <button class="btn icon quiet" id="btnQuota" type="button" aria-label="한도 새로고침" data-tip="한도 새로고침"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
       <button class="btn icon quiet" id="btnCfg" type="button" aria-label="설정" data-tip="설정"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></svg></button>
-      <button class="btn icon quiet" id="btnLang" type="button" aria-label="언어 전환" data-tip="언어 전환">EN</button>
+      <button class="btn icon quiet langb" type="button" aria-label="언어 전환" data-tip="언어 전환">EN</button>
       <button class="btn icon quiet" id="btnInsp" type="button" aria-label="작업 현황" data-tip="작업 현황"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM15 5v14"/></svg></button>
     </div>
   </header>
@@ -415,11 +502,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   <div class="cfgb" id="cfgBody"></div>
 </dialog>
 <dialog id="setup" aria-labelledby="setupT">
-  <div class="cfgh"><h2 id="setupT">시작 설정</h2><button class="btn icon quiet" id="setupX" type="button" aria-label="닫기" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <p class="cfgn">무엇을 어느 에이전트와 나눌지 고르세요. 고르기 전에는 아무것도 공유하지 않습니다. 나중에 설정에서 언제든 바꿀 수 있습니다.</p>
-  <div class="cfgb" id="setupBody"></div>
+  <div class="wz-top"><h2 class="sr" id="setupT">시작 설정</h2><span class="wz-steps" id="wzBars" aria-hidden="true"></span><span class="num" id="wzStep"></span><button class="btn icon quiet" id="setupX" type="button" aria-label="닫기" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="wz" id="setupBody"></div>
   <p class="setupe" id="setupErr" role="alert"></p>
-  <div class="row setupr"><button class="btn" id="setupSkip" type="button">아무것도 공유 안 함</button><button class="btn primary" id="setupSave" type="button">저장</button></div>
+  <div class="wz-foot"><button class="btn big quiet" id="setupBack" type="button">뒤로</button><button class="link" id="setupSkip" type="button">아무것도 공유하지 않고 시작</button><span class="sp"></span><button class="btn big primary" id="setupNext" type="button">다음</button></div>
 </dialog>
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -527,7 +613,44 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     "이 데몬은 설정 API를 지원하지 않습니다. 데몬을 다시 시작하세요.": "This daemon doesn't support the settings API. Restart the daemon.",
     "설정을 불러오지 못했습니다: {0}": "Couldn't load settings: {0}",
     "한도를 새로 읽었습니다": "Limits refreshed", "한도를 읽지 못했습니다": "Couldn't read limits", "모델 목록을 확인했습니다": "Model list checked",
-    "확인하지 못했습니다": "Couldn't check", "검토 완료로 표시했습니다": "Marked as reviewed", "처리하지 못했습니다": "Couldn't update"
+    "확인하지 못했습니다": "Couldn't check", "검토 완료로 표시했습니다": "Marked as reviewed", "처리하지 못했습니다": "Couldn't update",
+    "자세히": "Details", "확인하는 중이에요": "Checking", "오늘 다른 AI에게 넘긴 일": "Handed to the other AIs today", "오늘 다른 AI가 대신 읽은 양": "Read for you by the other AIs today",
+    "최근 7일 동안 다른 AI가 대신 읽은 양": "Read for you by the other AIs in the last 7 days", "이렇게 말해 보세요": "Try saying",
+    "Claude Code, Antigravity, Codex 대화창에 이렇게 쓰면 알아서 넘겨요": "Type it into Claude Code, Antigravity or Codex and the work gets handed over",
+    "대화, 사용 한도, 기록 자세히 보기": "See conversations, usage limits and history", "홈": "Home", "뒤로": "Back", "다음": "Next",
+    "아무것도 공유하지 않고 시작": "Start without sharing anything", "맞출 AI:": "Agents:", "메모 폴더": "Notes folder",
+    "어떤 AI에게 일을 넘길까요?": "Which AIs can take work?", "고른 AI만 일을 받아요. 각자 지금 쓰는 요금제로 일해요.": "Only the ones you pick get work, each on the plan you already pay for.",
+    "이 PC에서 찾은 AI: {0}": "Found on this computer: {0}", "AI들의 기본 지침을 하나로 맞출까요?": "Keep your AIs' instructions as one?",
+    "지침은 AI가 대화를 시작할 때마다 먼저 읽는 규칙 파일이에요(CLAUDE.md 같은 것). 맞추면 한 곳만 고쳐도 모두 바뀌어요.": "Instructions are the rules file an AI reads at the start of every conversation (like CLAUDE.md). Kept as one, an edit in any of them reaches the others.",
+    "네, 하나로 맞춰 주세요": "Yes, keep them as one", "각 AI 회사(Anthropic, Google 등)가 매번 이 지침을 받아요. polycrew가 처음 고치는 파일은 먼저 백업해요.": "Each AI's provider (Anthropic, Google, ...) receives these instructions every session. Files are backed up before polycrew first edits them.",
+    "아니요, 따로 둘게요": "No, keep them separate", "메모를 여러 AI가 함께 쓰게 할까요?": "Let your AIs share notes?",
+    "나와 프로젝트에 관한 메모를 한 폴더에 두고 여러 AI가 같이 읽고 써요.": "Notes about you and your projects live in one folder that your AIs read and write together.",
+    "네, 함께 쓸게요": "Yes, share notes", "메모 이름과 한 줄 설명은 대화를 시작할 때마다 AI에게 보여요. 읽은 내용에는 그 AI 회사의 약관이 적용돼요.": "Note names and one-line descriptions are shown to the AI at the start of every conversation. Once an AI reads a note, its provider's terms apply.",
+    "아니요": "No", "다른 AI와 나눈 대화를 서로 보게 할까요?": "Let each AI see your conversations with the others?",
+    "같은 프로젝트에서 다른 AI와 나눈 최근 대화 제목을 보여 주고, 부탁하면 내용도 읽어요.": "Each AI sees the titles of your recent conversations with the others in the same project, and reads one when you ask.",
+    "네, 보게 해 주세요": "Yes, let them see", "이렇게 시작할게요": "Ready to start", "설정에서 언제든 바꿀 수 있어요": "You can change any of this in Settings",
+    "저장하고 시작": "Save and start", "켬": "On", "끔": "Off", "일을 넘길 AI": "AIs that take work", "지침 맞추기": "Shared instructions", "메모 함께 쓰기": "Shared notes", "대화 서로 보기": "Shared conversations",
+    "{0}가 검토했어요": "{0} reviewed it", "{0}가 검토하는 중이에요": "{0} is reviewing", "{0}가 조사했어요": "{0} looked into it", "{0}가 조사하는 중이에요": "{0} is looking into it",
+    "{0}가 읽고 정리했어요": "{0} read it through", "{0}가 읽는 중이에요": "{0} is reading", "{0}가 코드를 고쳤어요": "{0} changed the code", "{0}가 코드를 고치는 중이에요": "{0} is changing the code",
+    "{0}가 테스트를 썼어요": "{0} wrote tests", "{0}가 테스트를 쓰는 중이에요": "{0} is writing tests", "{0}가 문서를 썼어요": "{0} wrote docs", "{0}가 문서를 쓰는 중이에요": "{0} is writing docs",
+    "{0}가 설계를 봤어요": "{0} checked the design", "{0}가 설계를 보는 중이에요": "{0} is checking the design", "{0}가 일을 마쳤어요": "{0} finished a job", "{0}가 일하는 중이에요": "{0} is working",
+    "{0}가 끝내지 못했어요": "{0} couldn't finish", "고쳐서 씀": "Used with fixes", "다시 시킴": "Redone", "하는 중": "Working", "끝남": "Done",
+    "이 폴더 전체를 Gemini한테 읽혀서 버그를 찾아 줘": "Have Gemini read this whole folder and find the bugs", "방금 고친 코드, Codex한테 한 번 더 검토받아 줘": "Get Codex to review the code I just changed",
+    "테스트 작성은 OpenCode한테 맡겨 줘": "Hand the test writing to OpenCode", "이 설계, Claude한테도 한번 봐 달라고 해 줘": "Ask Claude to look over this design too",
+    "Polycrew와 연결이 끊겼어요": "Lost the connection to Polycrew", "바탕화면의 '에이전트 상황판' 아이콘으로 다시 열어 주세요.": "Open it again from the desktop icon.",
+    "다시 연결하는 중이에요. 계속 이러면 Claude Code나 Antigravity를 한 번 껐다 켜 보세요.": "Reconnecting. If this keeps up, close and reopen Claude Code or Antigravity.",
+    "AI가 하나 더 필요해요": "One more AI needed", "Claude Code, Antigravity, Codex, OpenCode 가운데 두 개 이상 있어야 서로 일을 넘길 수 있어요.": "Handing work over takes at least two of Claude Code, Antigravity, Codex and OpenCode.",
+    "처음 설정이 남았어요": "Finish setting up", "몇 가지만 고르면 바로 쓸 수 있어요.": "A few choices and you're ready.", "설정 시작": "Start setup",
+    "일을 받을 AI가 꺼져 있어요": "No AI is set to take work", "일을 넘길 AI를 하나 이상 켜 주세요.": "Turn on at least one AI to hand work to.", "AI 고르기": "Choose AIs",
+    "Gemini가 멈춰 있어요": "Gemini is paused", "Antigravity에서 오류가 나서 Gemini에게 일을 넘기지 않고 있어요. 다른 AI는 그대로 일해요.": "Antigravity reported an error, so no work goes to Gemini for now. The other AIs keep working.",
+    "자세히 보기": "See details", "지금 {0}건을 맡아서 하고 있어요.": "{0} jobs in progress.", "잘 돌아가고 있어요": "All good",
+    "오늘 다른 AI가 일 {0}건을 맡았어요.": "The other AIs took {0} {0?job|jobs} today.", "오늘은 아직 넘긴 일이 없어요.": "Nothing handed over yet today.", "아직 넘긴 일이 없어요. 아래처럼 말해 보세요.": "Nothing handed over yet. Try one of the lines below.",
+    "Gemini 사용 한도가 거의 차서 지금은 다른 AI에게 넘겨요.": "Gemini's usage limit is nearly used up, so work goes to the other AIs for now.",
+    "멈춤": "Paused", "한도 거의 참": "Limit nearly used", "오늘 넘긴 일 {0}건 모두 보기": "See all {0} from today",
+    "오늘은 아직 없어요": "Nothing yet today",
+    "아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.": "Nothing yet. It shows up once work has been handed over.", "그동안 Claude가 쓴 양": "Used by Claude meanwhile",
+    "일 {0}건을 실제로 잰 값이에요. 세는 방법은 자세히 화면에 있어요.": "Measured on {0} {0?job|jobs}. How it's counted is under Details.",
+    "복사": "Copy", "문장 복사: {0}": "Copy: {0}", "복사했어요. 대화창에 붙여 넣으세요.": "Copied. Paste it into your chat.", "복사하지 못했습니다": "Couldn't copy"
   };
   // T("한국어 {0}", arg): {n} = argument, {n?one|many} = plural by argument n
   function T(k) {
@@ -559,11 +682,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     });
   })();
   (function langBtn() {
-    var b = $("btnLang"), next = LANG === "en" ? "ko" : "en"; b.textContent = LANG === "en" ? "한" : "EN";
-    b.addEventListener("click", function () {
-      store.set("lang", next);
-      var u = new URL(location.href); if (u.searchParams.has("lang")) u.searchParams.set("lang", next);
-      location.href = u.href;
+    var next = LANG === "en" ? "ko" : "en";
+    document.querySelectorAll(".langb").forEach(function (b) {
+      b.textContent = LANG === "en" ? "한" : "EN";
+      b.addEventListener("click", function () {
+        store.set("lang", next);
+        var u = new URL(location.href); if (u.searchParams.has("lang")) u.searchParams.set("lang", next);
+        location.href = u.href;
+      });
     });
   })();
 
@@ -585,7 +711,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     f.append(T("처음 한 번은 바탕화면의 '에이전트 상황판' 아이콘으로 여세요"), c);
     return;
   }
-  $("app").hidden = false;
 
   // ---- helpers
   function h(tag, props) {
@@ -1058,6 +1183,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
 
   // ---- polling
   function conn(ok, err) {
+    H.ok = ok; H.err = err || null; renderHome();
     var c = $("conn"); c.classList.toggle("off", !ok);
     c.lastChild.textContent = ok ? T("연결됨") + (S.st.version ? ", v" + S.st.version : "") : err && err.status === 401 ? T("토큰이 바뀌었습니다. 바탕화면 아이콘으로 다시 여세요") : T("데몬 연결 끊김, 다시 시도 중");
   }
@@ -1067,7 +1193,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     (st.recent_jobs || []).forEach(function (j) { S.jobs[j.id] = j; });
     var s = cur(), fell = false;
     if (!s) { s = S.sessions.find(function (x) { return x.status !== "closed"; }) || null; S.sel = s ? s.id : null; fell = true; }
-    renderLimits(st); renderRooms(); renderHead(); compose(); renderJobs(st);
+    renderLimits(st); renderRooms(); renderHead(); compose(); renderJobs(st); renderHome();
     var sig = s && [s.id, s.status, (S.msgs[s.id] || []).map(function (m) { var j = S.jobs[m.job_id]; return j ? [j.status, j.outcome, j.finished] : 0; })];
     if (changed("log", sig) || fell) renderLog(fell || near());
     syncAct();
@@ -1080,7 +1206,8 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     try {
       onStatus(await api("GET", "/api/status") || {}); conn(true);
       var pc = num(S.st.pending_changes) || 0;
-      if (S.tick % 5 === 0) pollSavings();
+      if (S.tick % 5 === 0) { pollSavings(); pollToday(); }
+      if (S.tick % 20 === 19) pollSetup();
       if (pc !== S.pending || S.tick % 20 === 0) { S.pending = pc; api("GET", "/api/registry").then(function (r) { renderChanges(r && r.pending_changes, pc); }).catch(function () {}); }
       S.tick++;
     } catch (e) { conn(false, e); } finally { stBusy = false; }
@@ -1284,62 +1411,102 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
       fill(body, h("p", { class: "none", text: e.status === 404 ? T("이 데몬은 설정 API를 지원하지 않습니다. 데몬을 다시 시작하세요.") : T("설정을 불러오지 못했습니다: {0}", e.message) }));
     }
   }
-  // ---- first-run setup: peers and what is shared. Every sharing option starts unticked.
-  var AG = { claude: "Claude Code", antigravity: "Antigravity", opencode: "OpenCode" };
+  // ---- first-run wizard: which AIs get work, then what is shared, one question per screen. Every sharing answer starts at "no".
+  var AG = { claude: "Claude Code", antigravity: "Antigravity", codex: "Codex", opencode: "OpenCode" };
+  var SYNC_AG = ["claude", "antigravity", "opencode"];  // agents whose instruction files polycrew can keep in step
+  var PEERS = ["gemini", "codex", "claude", "opencode", "agy-claude"];
   var PEER_DESC = { gemini: "Antigravity의 Gemini: 큰 파일 읽기, 교차 리뷰", claude: "Claude Code: 독립 리뷰, 꼼꼼한 수정 (Claude 요금제 사용)",
     opencode: "OpenCode 무료 모델: 명세가 분명한 잡일", "agy-claude": "Antigravity 한도로 쓰는 Claude: 비상용",
     codex: "OpenAI Codex CLI: 다른 계열의 독립 리뷰, 수정 (ChatGPT 요금제 사용)" };
-  function chk(id, on, dis) { return h("input", { type: "checkbox", id: id, checked: on || null, disabled: dis || null }); }
-  function sopt(id, on, title, desc, extra) {
-    return h("div", { class: "sopt" }, chk(id, on), h("label", { for: id }, h("b", { text: title })), h("p", { class: "cd", text: desc }), extra || null);
+  var WZ = { i: 0, n: 0, s: null };
+  function opt(type, name, id, on, title, desc, dis) {
+    return h("label", { class: "opt" }, h("input", { type: type, name: name, id: id, checked: on || null, disabled: dis || null, "aria-labelledby": id + "-t", "aria-describedby": desc ? id + "-d" : null }),
+      h("b", { id: id + "-t", text: title }), desc ? h("span", { class: "cd", id: id + "-d", text: desc }) : null);
+  }
+  function yesno(key, on, yes, no, extra) {
+    var more = extra ? h("div", { class: "more", hidden: !on }, extra) : null;
+    var box = h("div", { class: "opts", role: "radiogroup", "aria-labelledby": key + "-q" },
+      opt("radio", key, key + "-n", !on, no), opt("radio", key, key + "-y", on, yes[0], yes[1]));
+    box.addEventListener("change", function () { if (more) more.hidden = !$(key + "-y").checked; });
+    return [box, more];
+  }
+  function pane(id, q, lead, body) {
+    return h("section", { hidden: true }, h("h2", { id: id, tabindex: "-1", text: q }), lead ? h("p", { class: "lead", text: lead }) : null, body);
+  }
+  function wzVal() {
+    var yes = function (k) { var c = $(k + "-y"); return !!(c && c.checked); };
+    return { peers: PEERS.filter(function (p) { var c = $("sp-" + p); return c && c.checked; }), ins: yes("ss-ins"), mem: yes("ss-mem"), his: yes("ss-his") };
   }
   async function openSetup() {
     var s; try { s = await api("GET", "/api/setup"); } catch (e) { toast(T("시작 설정을 불러오지 못했습니다: {0}", e.message)); return; }
-    $("setupErr").textContent = "";
+    WZ.s = s;
     var ag = s.agents || {}, av = (s.peers && s.peers.available) || {}, en = (s.peers && s.peers.enabled) || [], sh = s.sharing || {};
-    var have = Object.keys(AG).filter(function (a) { return ag[a]; });
+    var found = Object.keys(AG).filter(function (a) { return ag[a]; }), have = SYNC_AG.filter(function (a) { return ag[a]; });
     var files = s.instruction_files || {};
-    var peers = h("div", null, ["gemini", "claude", "codex", "opencode", "agy-claude"].map(function (p) {
-      return h("div", { class: "sopt" }, chk("sp-" + p, av[p] && en.indexOf(p) >= 0, !av[p]),
-        h("label", { for: "sp-" + p }, h("b", { text: peerName(p) })), h("p", { class: "cd", text: T(av[p] ? PEER_DESC[p] : "이 PC에서 찾지 못했습니다") }));
+    var peers = h("div", { class: "opts" }, PEERS.slice().sort(function (a, b) { return !av[a] - !av[b]; }).map(function (p) {
+      return opt("checkbox", "sp", "sp-" + p, av[p] && en.indexOf(p) >= 0, peerName(p), T(av[p] ? PEER_DESC[p] : "이 PC에서 찾지 못했습니다"), !av[p]);
     }));
-    var tg = h("div", { class: "sub" }, T("맞출 에이전트:"), have.map(function (a) {
-      return h("label", null, chk("st-" + a, ((sh.instruction_targets || []).length ? sh.instruction_targets : ["claude", "antigravity"]).indexOf(a) >= 0), " " + AG[a]);
+    var tg = h("div", { class: "sub" }, T("맞출 AI:"), have.map(function (a) {
+      return h("label", null, h("input", { type: "checkbox", id: "st-" + a, checked: ((sh.instruction_targets || []).length ? sh.instruction_targets : ["claude", "antigravity"]).indexOf(a) >= 0 || null }), " " + AG[a]);
     }));
     var fromSel = h("select", { id: "sfrom" }, have.filter(function (a) { return files[a] && files[a].exists; }).map(function (a) {
       return h("option", { value: a, text: T("{0}의 지금 지침에서 시작 ({1}자)", AG[a], ko(files[a].chars || 0)) });
     }));
-    var from = s.shared_source_exists ? h("p", { class: "cd", text: T("공용 지침이 이미 있습니다. 그대로 이어 씁니다.") })
+    var from = s.shared_source_exists ? h("p", { text: T("공용 지침이 이미 있습니다. 그대로 이어 씁니다.") })
       : fromSel.options.length ? h("div", { class: "sub" }, fromSel)
       : h("p", { class: "warn", text: T("아직 지침 파일이 있는 에이전트가 없습니다. 어느 에이전트에서든 지침을 먼저 쓰면 여기서 고를 수 있습니다.") });
-    var dir = h("input", { type: "text", id: "smdir", value: sh.memory_dir || "", placeholder: s.memory_dir_default || "", class: "mono", style: "flex:1;min-width:220px" });
-    fill($("setupBody"),
-      h("h3", { text: T("이 PC의 에이전트") }),
-      h("div", { class: "sagents" }, Object.keys(AG).map(function (a) { return h("span", { class: ag[a] ? "" : "no", text: (ag[a] ? "✓ " : "") + AG[a] }); })),
-      h("p", { class: "cd", text: T("Claude Code와 Antigravity 중 어느 쪽을 열든 그쪽이 지휘하고, 나머지가 피어가 됩니다.") }),
-      h("h3", { text: T("polycrew가 일을 맡길 피어") }), peers,
-      h("h3", { text: T("공유 (기본은 모두 꺼짐)") }),
-      sopt("ss-ins", sh.instructions, T("지침 공유"), T("CLAUDE.md, Antigravity 규칙, OpenCode AGENTS.md를 하나로 맞춥니다. 어느 쪽을 고쳐도 나머지에 반영되고, 각 에이전트의 회사(Anthropic, Google 등)가 매 세션 이 지침을 받습니다. polycrew가 처음 쓰는 파일은 먼저 백업합니다."),
-        [tg, from, h("p", { class: "warn", text: T("OpenCode 무료 모델은 받은 내용을 보관할 수 있습니다. 지침에 사적인 내용이 있으면 OpenCode는 빼세요.") })]),
-      sopt("ss-mem", sh.memory, T("메모리 공유"), T("사용자와 프로젝트에 관한 메모를 한 폴더에 두고 지휘하는 에이전트들이 함께 읽고 씁니다. 메모 이름과 한 줄 설명은 매 세션 시작 때 자동으로 보이고, 읽은 내용에는 그 에이전트 회사의 약관이 적용됩니다."),
-        h("div", { class: "sub" }, T("폴더:"), dir)),
-      sopt("ss-his", sh.history, T("대화 기록 공유"), T("세션을 시작할 때 같은 프로젝트에서 다른 에이전트와 나눈 최근 대화 제목을 보여 주고, 요청하면 다른 에이전트와의 어떤 대화든 내용을 읽게 합니다.")));
+    var dir = h("input", { type: "text", id: "smdir", value: sh.memory_dir || "", placeholder: s.memory_dir_default || "", class: "mono", style: "flex:1;min-width:220px", "aria-label": T("메모 폴더") });
+    var steps = [
+      pane("sp-q", T("어떤 AI에게 일을 넘길까요?"), T("고른 AI만 일을 받아요. 각자 지금 쓰는 요금제로 일해요."),
+        [peers, h("p", { class: "found", text: T("이 PC에서 찾은 AI: {0}", found.map(function (a) { return AG[a]; }).join(", ") || T("없음")) })]),
+      pane("ss-ins-q", T("AI들의 기본 지침을 하나로 맞출까요?"), T("지침은 AI가 대화를 시작할 때마다 먼저 읽는 규칙 파일이에요(CLAUDE.md 같은 것). 맞추면 한 곳만 고쳐도 모두 바뀌어요."),
+        yesno("ss-ins", sh.instructions, [T("네, 하나로 맞춰 주세요"), T("각 AI 회사(Anthropic, Google 등)가 매번 이 지침을 받아요. polycrew가 처음 고치는 파일은 먼저 백업해요.")], T("아니요, 따로 둘게요"),
+          [tg, from, h("p", { class: "warn", text: T("OpenCode 무료 모델은 받은 내용을 보관할 수 있습니다. 지침에 사적인 내용이 있으면 OpenCode는 빼세요.") })])),
+      pane("ss-mem-q", T("메모를 여러 AI가 함께 쓰게 할까요?"), T("나와 프로젝트에 관한 메모를 한 폴더에 두고 여러 AI가 같이 읽고 써요."),
+        yesno("ss-mem", sh.memory, [T("네, 함께 쓸게요"), T("메모 이름과 한 줄 설명은 대화를 시작할 때마다 AI에게 보여요. 읽은 내용에는 그 AI 회사의 약관이 적용돼요.")], T("아니요"),
+          h("div", { class: "sub" }, T("폴더:"), dir))),
+      pane("ss-his-q", T("다른 AI와 나눈 대화를 서로 보게 할까요?"), T("같은 프로젝트에서 다른 AI와 나눈 최근 대화 제목을 보여 주고, 부탁하면 내용도 읽어요."),
+        yesno("ss-his", sh.history, [T("네, 보게 해 주세요"), null], T("아니요"))),
+      pane("sum-q", T("이렇게 시작할게요"), T("설정에서 언제든 바꿀 수 있어요"), h("dl", { class: "sum", id: "wzSum" }))
+    ];
+    WZ.n = steps.length;
+    fill($("setupBody"), steps);
+    fill($("wzBars"), steps.map(function () { return h("i"); }));
     $("setupX").hidden = !s.done;  // first run must be answered; a re-run can be closed
-    $("setup").showModal();
+    $("setup").showModal(); wzGo(0);
+  }
+  function wzGo(i) {
+    WZ.i = i;
+    Array.prototype.forEach.call($("setupBody").children, function (p, k) { p.hidden = k !== i; });
+    Array.prototype.forEach.call($("wzBars").children, function (b, k) { b.classList.toggle("on", k <= i); });
+    $("wzStep").textContent = T("{0} / {1}", i + 1, WZ.n);
+    $("setupBack").hidden = i === 0;
+    $("setupSkip").hidden = i !== 0 || !!(WZ.s && WZ.s.done);
+    var last = i === WZ.n - 1;
+    $("setupNext").textContent = last ? T("저장하고 시작") : T("다음");
+    if (last) {
+      var v = wzVal(), yn = function (b) { return b ? T("켬") : T("끔"); };
+      fill($("wzSum"), [[T("일을 넘길 AI"), v.peers.map(peerName).join(", ") || T("없음")], [T("지침 맞추기"), yn(v.ins)],
+        [T("메모 함께 쓰기"), yn(v.mem)], [T("대화 서로 보기"), yn(v.his)]].map(function (r) { return [h("dt", { text: r[0] }), h("dd", { text: r[1] })]; }).flat());
+    }
+    $("setupErr").textContent = "";
+    var hd = $("setupBody").children[i].querySelector("h2"); if (hd) hd.focus();
   }
   async function saveSetup(skip) {
-    var have = Object.keys(AG), body;
+    var body;
     if (skip) body = { skip: true };
     else {
-      var targets = have.filter(function (a) { var c = $("st-" + a); return c && c.checked; });
-      body = { peers: ["gemini", "claude", "opencode", "agy-claude"].filter(function (p) { var c = $("sp-" + p); return c && c.checked; }),
-        instructions: { on: $("ss-ins").checked, targets: targets, from: pickFrom(targets) },
-        memory: { on: $("ss-mem").checked, dir: $("smdir").value.trim() }, history: { on: $("ss-his").checked } };
+      var v = wzVal(), targets = SYNC_AG.filter(function (a) { var c = $("st-" + a); return c && c.checked; });
+      body = { peers: v.peers, instructions: { on: v.ins, targets: targets, from: pickFrom(targets) },
+        memory: { on: v.mem, dir: $("smdir").value.trim() }, history: { on: v.his } };
     }
-    $("setupSave").disabled = $("setupSkip").disabled = true;
-    try { await api("POST", "/api/setup", body); $("setup").close(); toast(skip ? T("아무것도 공유하지 않습니다. 설정에서 언제든 켤 수 있습니다.") : T("설정을 저장했습니다")); }
+    $("setupNext").disabled = $("setupSkip").disabled = true;
+    try {
+      await api("POST", "/api/setup", body); $("setup").close(); pollSetup();
+      toast(skip ? T("아무것도 공유하지 않습니다. 설정에서 언제든 켤 수 있습니다.") : T("설정을 저장했습니다"));
+    }
     catch (e) { $("setupErr").textContent = T("저장하지 못했습니다(아무것도 바뀌지 않음): {0}", e.message); }
-    finally { $("setupSave").disabled = $("setupSkip").disabled = false; }
+    finally { $("setupNext").disabled = $("setupSkip").disabled = false; }
   }
   function pickFrom(targets) {
     var sel = $("sfrom"); if (!sel || !sel.options.length) return null;
@@ -1347,14 +1514,153 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
     for (var i = 0; i < sel.options.length; i++) if (targets.indexOf(sel.options[i].value) >= 0) return sel.options[i].value;
     return sel.value;
   }
-  $("setupSave").addEventListener("click", function () { saveSetup(false); });
+  $("setupNext").addEventListener("click", function () { if (WZ.i < WZ.n - 1) wzGo(WZ.i + 1); else saveSetup(false); });
+  $("setupBack").addEventListener("click", function () { if (WZ.i > 0) wzGo(WZ.i - 1); });
   $("setupSkip").addEventListener("click", function () { saveSetup(true); });
   $("setup").addEventListener("cancel", function (e) { if ($("setupX").hidden) e.preventDefault(); });  // first run: Esc is not an answer
   $("setupX").addEventListener("click", function () { $("setup").close(); });
   $("btnCfg").addEventListener("click", function () { $("cfg").showModal(); loadCfg(); });
+  $("hCfg").addEventListener("click", function () { $("cfg").showModal(); loadCfg(); });
   $("cfgX").addEventListener("click", function () { $("cfg").close(); });
   $("cfgSetup").addEventListener("click", function () { $("cfg").close(); openSetup(); });
   $("cfg").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+
+  // ---- home: answers one question. Is it working, and what did the other AIs do today? Everything else lives in the details.
+  var H = { ok: null, err: null, setup: null, meas: null };
+  var CHIPS = [["claude", "Claude", "claude"], ["antigravity", "Gemini", "gemini"], ["codex", "Codex", "codex"], ["opencode", "OpenCode", "opencode"]];
+  var DID = { review: ["{0}가 검토했어요", "{0}가 검토하는 중이에요"], research: ["{0}가 조사했어요", "{0}가 조사하는 중이에요"],
+    read: ["{0}가 읽고 정리했어요", "{0}가 읽는 중이에요"], code: ["{0}가 코드를 고쳤어요", "{0}가 코드를 고치는 중이에요"],
+    test: ["{0}가 테스트를 썼어요", "{0}가 테스트를 쓰는 중이에요"], docs: ["{0}가 문서를 썼어요", "{0}가 문서를 쓰는 중이에요"],
+    plan: ["{0}가 설계를 봤어요", "{0}가 설계를 보는 중이에요"], other: ["{0}가 일을 마쳤어요", "{0}가 일하는 중이에요"] };
+  var RESULT = { ok: [T("통과"), "good"], fixed: [T("고쳐서 씀"), ""], redo: [T("다시 시킴"), "bad"] };
+  var SAY = [["gemini", "이 폴더 전체를 Gemini한테 읽혀서 버그를 찾아 줘"], ["codex", "방금 고친 코드, Codex한테 한 번 더 검토받아 줘"],
+    ["opencode", "테스트 작성은 OpenCode한테 맡겨 줘"], ["claude", "이 설계, Claude한테도 한번 봐 달라고 해 줘"]];
+  function midnight() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; }
+  // 210000 -> "21만" / "210K", 1810 -> "1,810": the home shows sizes, not exact counts
+  function amt(n) {
+    n = Math.max(0, Math.round(num(n) || 0));
+    var f = function (v, u) { return (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + u; };
+    if (LANG === "en") return n >= 1e6 ? f(n / 1e6, "M") : n >= 1e3 ? f(n / 1e3, "K") : String(n);
+    return n >= 1e8 ? f(n / 1e8, "억") : n >= 1e4 ? f(n / 1e4, "만") : ko(n);
+  }
+  function pollSetup() { return api("GET", "/api/setup").then(function (s) { H.setup = s || null; renderHome(); return s; }, function () { return null; }); }
+  function totals(rows, week) {
+    var t = { week: week, read: 0, cost: 0, jobs: 0 };
+    (Array.isArray(rows) ? rows : []).forEach(function (r) {
+      var j = num(r.jobs) || 0; t.jobs += j;
+      t.read += num(r.read_total) != null ? num(r.read_total) : (num(r.avg_avoided) || 0) * j;  // older daemons only send averages
+      t.cost += num(r.cost_total) != null ? num(r.cost_total) : (num(r.avg_cost) || 0) * j;
+    });
+    return t;
+  }
+  var todayBusy = false;
+  async function pollToday() {
+    if (todayBusy) return; todayBusy = true;
+    try {
+      var since = midnight(), m = totals(await api("GET", "/api/scorecard?since=" + since), false);
+      if (!m.jobs) m = totals(await api("GET", "/api/scorecard?since=" + (since - 6 * 86400)), true);
+      H.meas = m; renderHome();
+    } catch (e) {} finally { todayBusy = false; }
+  }
+  function geminiLow(st) {
+    var q = (st.quota || {}).gemini || {}, g = st.gates || {};
+    var low = function (w, gate) { var p = w ? num(w.pct) : null; return p != null && gate != null && p < gate; };
+    return low(q["5h"], num(g.gemini_min_5h_pct)) || low(q.weekly, num(g.gemini_min_weekly_pct));
+  }
+  function copy(t) {
+    var done = function () { toast(T("복사했어요. 대화창에 붙여 넣으세요.")); };
+    var fallback = function () {
+      var a = h("textarea", { style: "position:fixed;opacity:0" }); a.value = t; document.body.append(a); a.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast(T("복사하지 못했습니다")); }
+      a.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }
+  function tjEl(j) {
+    var live = isLive(j.status), d = DID[j.category] || DID.other, p = peerName(j.peer), t0 = num(j.started) || num(j.created);
+    var what = j.status === "error" ? T("{0}가 끝내지 못했어요", p) : T(d[live ? 1 : 0], p);
+    var res = live ? [T("하는 중"), ""] : j.status === "error" ? [T("오류"), "bad"] : RESULT[j.outcome] || [T("끝남"), ""];
+    return h("button", { type: "button", class: "tj", onclick: function () { screen("detail"); select(j.session_id, true); } },
+      route(j.peer, live), h("span", { class: "tw", text: what }), h("span", { class: "tr", text: jobName(j) }),
+      h("span", { class: "to " + res[1] }, h("b", { text: res[0] }),
+        live ? h("span", { class: "num", "data-since": t0, text: dur(now() - t0) }) : timeEl(j.finished || j.created)));
+  }
+  function renderHome() {
+    if ($("home").hidden) return;
+    var st = S.st || {}, su = H.setup, ag = su && su.agents, av = (su && su.peers && su.peers.available) || {}, en = (su && su.peers && su.peers.enabled) || [];
+    var t0 = midnight(), run = st.running || [], agy = st.agy || {}, low = geminiLow(st);
+    var today = (st.recent_jobs || []).filter(function (j) { return (num(j.created) || 0) >= t0; })
+      .sort(function (a, b) { return (num(b.created) || 0) - (num(a.created) || 0); });
+    var helpers = en.filter(function (p) { return av[p]; });
+    var found = ag ? CHIPS.filter(function (c) { return ag[c[0]]; }) : [];
+    var chips = found.map(function (c) {
+      var state = c[0] === "antigravity" && agy.suspended ? [T("멈춤"), "bad"] : c[0] === "antigravity" && low ? [T("한도 거의 참"), "warn"]
+        : (c[0] === "codex" || c[0] === "opencode") && helpers.indexOf(c[0]) < 0 ? [T("꺼짐"), ""] : null;
+      return [c[0], c[1], c[2], state];
+    });
+
+    var title = T("확인하는 중이에요"), sub = "", todo = null, bad = false, live = null;
+    if (H.ok === false) {
+      bad = true; title = T("Polycrew와 연결이 끊겼어요");
+      sub = H.err && H.err.status === 401 ? T("바탕화면의 '에이전트 상황판' 아이콘으로 다시 열어 주세요.") : T("다시 연결하는 중이에요. 계속 이러면 Claude Code나 Antigravity를 한 번 껐다 켜 보세요.");
+    } else if (H.ok) {
+      if (su && found.length < 2) { title = T("AI가 하나 더 필요해요"); sub = T("Claude Code, Antigravity, Codex, OpenCode 가운데 두 개 이상 있어야 서로 일을 넘길 수 있어요."); }
+      else if (su && !su.done) { title = T("처음 설정이 남았어요"); sub = T("몇 가지만 고르면 바로 쓸 수 있어요."); todo = [T("설정 시작"), openSetup]; }
+      else if (su && !helpers.length) { title = T("일을 받을 AI가 꺼져 있어요"); sub = T("일을 넘길 AI를 하나 이상 켜 주세요."); todo = [T("AI 고르기"), openSetup]; }
+      else if (agy.suspended) {
+        bad = true; title = T("Gemini가 멈춰 있어요"); sub = T("Antigravity에서 오류가 나서 Gemini에게 일을 넘기지 않고 있어요. 다른 AI는 그대로 일해요.");
+        todo = [T("자세히 보기"), function () { screen("detail"); }];
+      } else if (run.length) {
+        var who = run.map(function (j) { return peerName(j.peer); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+        title = T("{0}가 일하는 중이에요", who.join(", ")); live = run[0].peer;
+        sub = run.length > 1 ? T("지금 {0}건을 맡아서 하고 있어요.", run.length) : jobName(run[0]);
+      } else {
+        title = T("잘 돌아가고 있어요");
+        sub = today.length ? T("오늘 다른 AI가 일 {0}건을 맡았어요.", today.length) : H.meas && H.meas.jobs ? T("오늘은 아직 넘긴 일이 없어요.") : T("아직 넘긴 일이 없어요. 아래처럼 말해 보세요.");
+      }
+      if (low && !bad && !todo) sub = (sub ? sub + " " : "") + T("Gemini 사용 한도가 거의 차서 지금은 다른 AI에게 넘겨요.");
+    }
+    var m = H.meas, names = S.sessions.map(function (x) { return [x.id, x.label]; });
+    if (!changed("home", [title, sub, todo && todo[0], bad, live, H.ok, chips, today.map(function (j) { return [j.id, j.status, j.outcome, j.session_id]; }), m, helpers, names])) return;
+
+    $("hState").classList.toggle("bad", bad);
+    fill($("hRoute"), live ? route(live, true) : null);
+    $("hTitle").textContent = title; $("hSub").textContent = sub; $("hSub").hidden = !sub;
+    fill($("hTodo"), todo ? h("button", { class: "btn big primary", type: "button", text: todo[0], onclick: todo[1] }) : null); $("hTodo").hidden = !todo;
+    fill($("hAgents"), H.ok ? chips.map(function (c) {
+      return h("li", { style: "--c:var(--" + c[2] + ")" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { text: c[1] }),
+        c[3] ? h("span", { class: "st " + c[3][1], text: c[3][0] }) : [icon("M5 12.5l4.5 4.5L19 7"), h("span", { class: "sr", text: T("연결됨") })]);
+    }) : null);
+
+    var fresh = H.ok && !today.length && !(m && m.jobs);
+    $("hJobsSec").hidden = $("hMeasSec").hidden = H.ok === false || fresh;
+    if (today.length) fill($("hJobs"), today.slice(0, 3).map(tjEl),
+      today.length > 3 ? h("button", { class: "link hall", type: "button", text: T("오늘 넘긴 일 {0}건 모두 보기", today.length), onclick: function () { screen("detail"); } }) : null);
+    else fill($("hJobs"), h("p", { class: "hnone", text: T("오늘은 아직 없어요") }));
+
+    $("hMeasT").textContent = m && m.jobs && m.week ? T("최근 7일 동안 다른 AI가 대신 읽은 양") : T("오늘 다른 AI가 대신 읽은 양");
+    var top = m ? Math.max(m.read, m.cost, 1) : 1, w = function (v) { return "width:max(" + Math.min(100, v / top * 100) + "%,4px)"; };
+    fill($("hMeas"), !m || !m.jobs ? h("p", { class: "hnone", text: T("아직 없어요. 다른 AI에게 일을 한 번 넘기면 여기에 나와요.") }) : [
+      h("p", { class: "hnum", text: amt(m.read) }),
+      h("div", { class: "mplot", style: "--c:var(--fill)", "aria-hidden": "true" }, h("i", { style: w(m.read) })),
+      h("p", { class: "mcost" }, h("span", { text: T("그동안 Claude가 쓴 양") }), h("b", { text: amt(m.cost) })),
+      h("div", { class: "mplot", style: "--c:var(--claude)", "aria-hidden": "true" }, h("i", { style: w(m.cost) })),
+      h("p", { class: "mfoot", text: T("일 {0}건을 실제로 잰 값이에요. 세는 방법은 자세히 화면에 있어요.", m.jobs) })]);
+
+    var pick = SAY.filter(function (x) { return helpers.indexOf(x[0]) >= 0; }).slice(0, 3);
+    if (!pick.length) pick = SAY.slice(0, 2);
+    fill($("hSay"), pick.map(function (x) {
+      var t = T(x[1]);
+      return h("p", { class: "bub" }, h("span", { text: t }),
+        h("button", { type: "button", class: "btn quiet", text: T("복사"), "aria-label": T("문장 복사: {0}", t), onclick: function () { copy(t); } }));
+    }));
+  }
+  function screen(v, quiet) {
+    var home = v !== "detail";
+    $("home").hidden = !home; $("app").hidden = home;
+    if (!quiet && (location.hash === "#detail") === home) history.pushState(null, "", location.pathname + location.search + (home ? "" : "#detail"));
+    if (home) { sigs.home = null; renderHome(); } else renderLog(true);
+  }
 
   // ---- actions
   async function act(b, path, done, fail, body) {
@@ -1371,9 +1677,15 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24
   function view(v) { $("app").setAttribute("data-view", v); document.querySelectorAll("[data-v]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === v)); }); }
   document.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { view(b.getAttribute("data-v")); }); });
 
+  $("hDetail").addEventListener("click", function () { screen("detail"); });
+  $("hDetail2").addEventListener("click", function () { screen("detail"); });
+  $("btnHome").addEventListener("click", function () { screen("home"); });
+  window.addEventListener("hashchange", function () { screen(location.hash === "#detail" ? "detail" : "home", true); });
+
   seg(); view("rooms"); renderHead(); renderLog(true); compose();
-  pollStatus().then(pollThread);
-  api("GET", "/api/setup").then(function (s) { if (s && !s.done) openSetup(); }, function () {});
+  screen(location.hash === "#detail" ? "detail" : "home", true);
+  pollStatus().then(pollThread); pollToday();
+  pollSetup().then(function (s) { if (s && !s.done) openSetup(); });
 })();
 </script>
 </body>

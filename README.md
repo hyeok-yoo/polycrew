@@ -104,7 +104,7 @@ python3 polycrew_entry.py doctor
 [OK] Antigravity guard hook (~/.gemini/config/hooks.json)
 ```
 
-Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit a setup screen asks which peers Polycrew may use and what your agents may share; nothing is shared until you tick it (`setup` asks the same questions in a terminal). Then start a new Claude Code or Antigravity session and give it a big job.
+Open the dashboard with `python3 polycrew_entry.py dashboard`. On first visit it asks, one question per screen, which AIs may take work and what they may share; nothing is shared until you choose it (`setup` asks the same questions in a terminal). After that the first screen only shows whether things are working and what the other AIs did today; conversations, limits and history are under Details. Then start a new Claude Code or Antigravity session and give it a big job.
 
 - **Undo:** `install` backs up every config file it touches and refuses to edit one it cannot parse. `install --remove` undoes it.
 - **Background start:** `autostart` starts the daemon at login (Windows Startup, macOS LaunchAgent, Linux XDG).
